@@ -1,0 +1,2157 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Znajdź Różnice AI</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-elevated: #334155;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #10b981;
+            --error: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        header {
+            background-color: rgba(30, 41, 59, 0.92);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            padding: 0.65rem 1rem;
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo {
+            font-size: 1.15rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #a5b4fc, #6366f1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            flex-wrap: wrap;
+        }
+
+        .audio-box {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: rgba(15, 23, 42, 0.65);
+            padding: 0.3rem 0.65rem;
+            border-radius: 9999px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .audio-btn {
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .vol-slider {
+            width: 65px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 0.35rem;
+            background: rgba(15, 23, 42, 0.65);
+            padding: 0.25rem;
+            border-radius: 9999px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 0.45rem 0.95rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .tab-btn:hover {
+            color: var(--text);
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+        }
+
+        .level-bar {
+            background: var(--surface);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 0.55rem 0;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .level-bar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .level-list {
+            display: flex;
+            gap: 0.5rem;
+            padding: 0 1rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: fit-content;
+        }
+
+        .level-pill {
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 0.45rem 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .level-pill:hover:not(.locked) {
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+
+        .level-pill.active {
+            border-color: var(--primary);
+            background: rgba(79, 70, 229, 0.2);
+            font-weight: 700;
+        }
+
+        .level-pill.completed {
+            border-color: rgba(16, 185, 129, 0.45);
+            background: rgba(16, 185, 129, 0.12);
+        }
+
+        .level-pill.locked {
+            opacity: 0.55;
+            cursor: not-allowed;
+            border-style: dashed;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-muted);
+        }
+
+        .level-pill.active .status-dot {
+            background: var(--primary);
+        }
+
+        .level-pill.completed .status-dot {
+            background: var(--accent);
+        }
+
+        main {
+            flex: 1;
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+
+        .view-section {
+            display: none;
+            width: 100%;
+        }
+
+        .view-section.active {
+            display: block;
+        }
+
+        .hud {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            background: var(--surface);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 0.75rem 1.25rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .hud-item {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .hud-item.timer {
+            font-family: monospace;
+            font-size: 1.1rem;
+            color: #e2e8f0;
+        }
+
+        .hud-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-hud {
+            background: var(--primary);
+            border: none;
+            color: #ffffff;
+            padding: 0.45rem 0.95rem;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .btn-hud:hover:not(:disabled) {
+            background: var(--primary-hover);
+        }
+
+        .btn-hud:disabled {
+            background: rgba(148, 163, 184, 0.2);
+            color: rgba(148, 163, 184, 0.5);
+            cursor: not-allowed;
+        }
+
+        .game-stage {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.25rem;
+            width: 100%;
+            margin-bottom: 1.5rem;
+            align-items: start;
+        }
+
+        @media (min-width: 768px) {
+            .game-stage {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .canvas-container {
+            position: relative;
+            background: var(--surface);
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 240px;
+        }
+
+        .canvas-container canvas {
+            width: 100%;
+            height: auto;
+            display: block;
+            cursor: crosshair;
+        }
+
+        .canvas-label {
+            position: absolute;
+            top: 0.85rem;
+            left: 0.85rem;
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(4px);
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            pointer-events: none;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            z-index: 5;
+        }
+
+        .hold-btn {
+            position: absolute;
+            bottom: 0.85rem;
+            left: 0.85rem;
+            z-index: 10;
+            background: rgba(15, 23, 42, 0.82);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: var(--text);
+            padding: 0.45rem 0.9rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            font-size: 0.82rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            backdrop-filter: blur(4px);
+        }
+
+        .hold-btn:active {
+            transform: scale(0.97);
+            background: var(--primary);
+        }
+
+        .click-ripple {
+            position: absolute;
+            border-radius: 50%;
+            transform: scale(0);
+            pointer-events: none;
+            animation: ripple-out 0.6s ease-out forwards;
+            z-index: 8;
+        }
+
+        @keyframes ripple-out {
+            0% { transform: scale(0); opacity: 1; }
+            100% { transform: scale(3.5); opacity: 0; }
+        }
+
+        /* Modals */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 250;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+            padding: 1rem;
+        }
+
+        .modal.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background: var(--surface);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 24px;
+            padding: 2rem;
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-icon {
+            font-size: 3.2rem;
+            margin-bottom: 0.65rem;
+        }
+
+        .modal-title {
+            font-size: 1.65rem;
+            font-weight: 800;
+            margin-bottom: 0.35rem;
+        }
+
+        .modal-subtitle {
+            color: var(--text-muted);
+            margin-bottom: 1.4rem;
+            font-size: 0.92rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.6rem;
+            background: rgba(15, 23, 42, 0.45);
+            padding: 1rem;
+            border-radius: 16px;
+        }
+
+        .stat-box .stat-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .stat-box .stat-label {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+
+        .btn {
+            background: var(--primary);
+            border: none;
+            color: #ffffff;
+            padding: 0.75rem 1.2rem;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.92rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            width: 100%;
+        }
+
+        .btn:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn.secondary {
+            background: var(--surface-elevated);
+        }
+
+        .btn.secondary:hover {
+            background: #475569;
+        }
+
+        .btn.accent {
+            background: var(--accent);
+            color: #064e3b;
+            font-weight: 700;
+        }
+
+        .btn.accent:hover {
+            background: #34d399;
+        }
+
+        .btn.warning {
+            background: var(--warning);
+            color: #451a03;
+            font-weight: 700;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        /* Editor UI */
+        .editor-header-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .editor-top-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .new-level-btn {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            color: #6ee7b7;
+            padding: 0.45rem 0.95rem;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .new-level-btn:hover {
+            background: var(--accent);
+            color: #064e3b;
+        }
+
+        .lock-editor-btn {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #fca5a5;
+            padding: 0.45rem 0.95rem;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .lock-editor-btn:hover {
+            background: var(--error);
+            color: #ffffff;
+        }
+
+        .editing-banner {
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid var(--warning);
+            color: #fde68a;
+            padding: 0.65rem 1rem;
+            border-radius: 12px;
+            margin-bottom: 1rem;
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.9rem;
+        }
+
+        .editor-form {
+            background: var(--surface);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 1.5rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        @media (min-width: 640px) {
+            .form-row {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+            text-align: left;
+        }
+
+        .input-group label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .input-group input, .input-group select {
+            background: var(--bg);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: var(--text);
+            padding: 0.7rem 0.85rem;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            width: 100%;
+            user-select: text;
+        }
+
+        .input-group input[type="file"] {
+            display: none;
+        }
+
+        .file-upload-btn {
+            background: var(--bg);
+            border: 1px dashed rgba(255, 255, 255, 0.25);
+            padding: 0.85rem;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .file-upload-btn.ready {
+            border-style: solid;
+            border-color: var(--accent);
+            color: var(--text);
+        }
+
+        .file-upload-btn:hover {
+            border-color: var(--primary);
+            color: var(--text);
+        }
+
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin-bottom: 1.25rem;
+            font-size: 0.9rem;
+            color: var(--text);
+            cursor: pointer;
+        }
+
+        .checkbox-row input {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary);
+        }
+
+        .level-manager {
+            margin-top: 1.75rem;
+            background: var(--surface);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 1.5rem;
+        }
+
+        .level-manager-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .level-item {
+            background: var(--bg);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 0.85rem 1rem;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .level-item.is-editing {
+            border-color: var(--warning);
+            background: rgba(245, 158, 11, 0.08);
+        }
+
+        .level-item-action {
+            display: flex;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+        }
+
+        .icon-btn {
+            background: var(--surface);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: var(--text);
+            min-width: 34px;
+            height: 34px;
+            padding: 0 0.5rem;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .icon-btn:hover {
+            border-color: var(--primary);
+            background: rgba(79, 70, 229, 0.2);
+        }
+
+        .icon-btn.edit:hover {
+            border-color: var(--warning);
+            background: rgba(245, 158, 11, 0.2);
+        }
+
+        .icon-btn.delete:hover {
+            background: var(--error);
+            border-color: var(--error);
+        }
+
+        .pass-error {
+            color: #fca5a5;
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid var(--error);
+            border-radius: 10px;
+            padding: 0.5rem;
+            font-size: 0.85rem;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .toast-container {
+            position: fixed;
+            bottom: 1.5rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            z-index: 400;
+            pointer-events: none;
+        }
+
+        .toast {
+            background: var(--surface);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            padding: 0.65rem 1.25rem;
+            border-radius: 9999px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+            font-size: 0.88rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            animation: slide-up 0.25s ease;
+            white-space: nowrap;
+        }
+
+        @keyframes slide-up {
+            from { transform: translateY(10px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-content">
+            <div class="logo">
+                <span>🔍</span> Znajdź Różnice AI
+            </div>
+            <div class="header-right">
+                <a href="./index.html" class="tab-btn" style="text-decoration: none; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(255, 255, 255, 0.08);" title="Powrót do strony głównej">
+                    🏠 Strona główna
+                </a>
+                <div class="audio-box">
+                    <button class="audio-btn" id="musicToggleBtn" onclick="toggleMusic()">
+                        🔊 Muzyka WŁ.
+                    </button>
+                    <input type="range" class="vol-slider" id="volumeSlider" min="0" max="1" step="0.05" value="0.35" oninput="changeVolume(this.value)" title="Głośność muzyki">
+                </div>
+                <nav class="nav-tabs">
+                    <button class="tab-btn active" id="tabGameBtn" onclick="switchView('game')">
+                        🎮 Gra
+                    </button>
+                    <button class="tab-btn" id="tabEditorBtn" onclick="switchView('editor')">
+                        🛠️ Edytor AI
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <div class="level-bar" id="levelBarWrapper">
+        <div class="level-list" id="levelContainer"></div>
+    </div>
+
+    <main>
+        <!-- WIDOK GRY -->
+        <section id="view-game" class="view-section active">
+            <div class="hud">
+                <div class="hud-item timer">
+                    ⏱️ <span id="timerText">00:00</span>
+                </div>
+                <div class="hud-item" id="counterText">
+                    Różnice: 0/0
+                </div>
+                <div class="hud-actions">
+                    <button class="btn-hud" id="hintBtn" onclick="useHint()">
+                        💡 Podpowiedź <span id="hintCount">(3)</span>
+                    </button>
+                    <button class="btn-hud" style="background: var(--error);" onclick="resetGame()">
+                        🔄 Restart
+                    </button>
+                </div>
+            </div>
+
+            <div class="game-stage">
+                <div class="canvas-container">
+                    <span class="canvas-label">Oryginał</span>
+                    <button class="hold-btn"
+                            onmousedown="showOriginal(true)" onmouseup="showOriginal(false)" onmouseleave="showOriginal(false)"
+                            ontouchstart="showOriginal(true)" ontouchend="showOriginal(false)">
+                        👁️ Przytrzymaj: Oryginał
+                    </button>
+                    <canvas id="canvasOriginal"></canvas>
+                </div>
+
+                <div class="canvas-container">
+                    <span class="canvas-label">Modyfikacja AI</span>
+                    <canvas id="canvasAi"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- WIDOK EDYTORA (ZABEZPIECZONY HASŁEM #62) -->
+        <section id="view-editor" class="view-section">
+            <div class="editor-header-bar">
+                <div>
+                    <h2 style="font-size: 1.3rem;">Edytor Poziomów AI</h2>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">Kliknij ✏️ Edytuj przy dowolnym poziomie z listy lub wgraj nowe zdjęcia, aby dodać planszę.</p>
+                </div>
+                <div class="editor-top-actions">
+                    <button class="new-level-btn" onclick="resetEditorForm()">➕ Nowy poziom</button>
+                    <button class="lock-editor-btn" onclick="lockEditor()">🔒 Zablokuj edytor</button>
+                </div>
+            </div>
+
+            <div class="editing-banner" id="editingBanner">
+                <span id="editingBannerText">✏️ Edytujesz istniejący poziom</span>
+                <button class="icon-btn" onclick="resetEditorForm()">✖ Anuluj edycję</button>
+            </div>
+
+            <div class="game-stage">
+                <div class="canvas-container">
+                    <span class="canvas-label">Oryginał</span>
+                    <canvas id="editorCanvasOriginal"></canvas>
+                </div>
+                <div class="canvas-container">
+                    <span class="canvas-label">Modyfikacja AI (Kliknij, aby dodać punkt)</span>
+                    <canvas id="editorCanvasAi"></canvas>
+                </div>
+            </div>
+
+            <div class="editor-form">
+                <div class="form-row">
+                    <div class="input-group">
+                        <label>Oryginalne Zdjęcie</label>
+                        <input type="file" id="uploadOrig" accept="image/*" onchange="handleImageUpload(event, 'orig')">
+                        <label for="uploadOrig" class="file-upload-btn" id="lblOrig">
+                            <span>📤 Wgraj oryginał</span>
+                        </label>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Zdjęcie po modyfikacji AI</label>
+                        <input type="file" id="uploadAi" accept="image/*" onchange="handleImageUpload(event, 'ai')">
+                        <label for="uploadAi" class="file-upload-btn" id="lblAi">
+                            <span>📤 Wgraj zdjęcie AI</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="input-group">
+                        <label>Nazwa Poziomu</label>
+                        <input type="text" id="levelName" placeholder="np. Poziom 4: Ogród zimowy">
+                    </div>
+                    <div class="input-group">
+                        <label for="clickRadius">Promień strefy zaznaczenia: <strong id="radiusValueLabel" style="color: var(--warning);">5.5%</strong></label>
+                        <div style="display: flex; align-items: center; gap: 0.75rem; background: var(--bg); border: 1px solid rgba(255,255,255,0.14); padding: 0.65rem 0.85rem; border-radius: 12px;">
+                            <span style="font-size: 0.8rem; color: var(--text-muted);">Mały</span>
+                            <input type="range" id="clickRadius" min="0.015" max="0.15" step="0.005" value="0.055"
+                                   style="flex: 1; padding: 0; border: none; accent-color: var(--warning); cursor: pointer;"
+                                   oninput="updateRadiusSlider(this.value)">
+                            <span style="font-size: 0.8rem; color: var(--text-muted);">Duży</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="input-group" style="margin-bottom: 1.25rem;">
+                    <label>Zaznaczone punkty różnic (kliknij punkt na liście lub prawym przyciskiem na zdjęciu, aby usunąć):</label>
+                    <div id="editorPointsList" style="display: flex; flex-wrap: wrap; gap: 0.5rem; min-height: 38px; padding: 0.5rem; background: var(--bg); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; align-items: center;">
+                        <span style="color: var(--text-muted); font-size: 0.85rem;">Brak punktów — kliknij na prawym zdjęciu (Modyfikacja AI), aby dodać.</span>
+                    </div>
+                </div>
+
+                <label class="checkbox-row">
+                    <input type="checkbox" id="lockLevelCheck">
+                    <span>🔒 Zablokuj poziom kłódką (wymaga ukończenia wcześniejszych plansz)</span>
+                </label>
+
+                <div class="btn-group">
+                    <button class="btn secondary" style="flex: 1; min-width: 165px;" onclick="undoLastPoint()">
+                        ↩️ Cofnij punkt
+                    </button>
+                    <button class="btn secondary" style="flex: 1; min-width: 165px;" onclick="clearPointsInEditor()">
+                        🗑️ Wyczyść punkty
+                    </button>
+                    <button class="btn" id="saveLevelBtn" style="flex: 1; min-width: 200px;" onclick="saveLevel()">
+                        💾 Zapisz poziom w grze
+                    </button>
+                    <button class="btn secondary" style="flex: 1; min-width: 200px;" onclick="downloadRetroWav()">
+                        🎵 Pobierz retro_bgm.wav
+                    </button>
+                    <button class="btn accent" style="flex: 1; min-width: 240px;" onclick="generateGitHubHtml()">
+                        🚀 Generuj gotowy index.html na GitHub Pages
+                    </button>
+                </div>
+            </div>
+
+            <div class="level-manager">
+                <div class="level-manager-header">
+                    <h3>Zarządzaj poziomami</h3>
+                    <button class="icon-btn" onclick="restoreDefaultLevels()" title="Przywróć fabryczną listę poziomów">🔄 Przywróć domyślne</button>
+                </div>
+                <div id="editorLevelsList" style="display: flex; flex-direction: column; gap: 0.6rem;"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL HASŁA DO EDYTORA -->
+    <div class="modal" id="passwordModal">
+        <form class="modal-content" onsubmit="verifyEditorPassword(event)">
+            <div class="modal-icon">🔐</div>
+            <h2 class="modal-title">Dostęp do Edytora</h2>
+            <p class="modal-subtitle">Podaj hasło administratora, aby otworzyć Edytor AI.</p>
+            <div class="pass-error" id="passError">Nieprawidłowe hasło!</div>
+            <div class="input-group" style="margin-bottom: 1.25rem;">
+                <input type="password" id="editorPasswordInput" placeholder="Wpisz hasło..." autocomplete="off" required>
+            </div>
+            <div class="btn-group">
+                <button type="button" class="btn secondary" style="flex: 1;" onclick="closePasswordModal()">Anuluj</button>
+                <button type="submit" class="btn" style="flex: 1;">Odblokuj</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- MODAL ZWYCIĘSTWA -->
+    <div class="modal" id="victoryModal">
+        <div class="modal-content">
+            <div class="modal-icon">🎉</div>
+            <h2 class="modal-title">Poziom Ukończony!</h2>
+            <p class="modal-subtitle">Znalazłeś wszystkie różnice na planszy!</p>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-value" id="statTime">00:00</div>
+                    <div class="stat-label">Czas</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="statHints">0</div>
+                    <div class="stat-label">Użyte podpowiedzi</div>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn secondary" style="flex: 1;" onclick="closeModal()">Zostań tutaj</button>
+                <button class="btn" id="nextLevelBtn" style="flex: 1;" onclick="nextLevel()">Następny poziom ➡️</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <audio id="bgmAudio" loop preload="auto">
+        <source src="./retro_bgm.wav" type="audio/wav">
+        <source src="./retro_bgm.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        const EDITOR_PASSWORD = "#62";
+        const STORAGE_KEY = "znajdz_roznice_levels_v2";
+        const CONFIG = {
+            maxDimension: 1000,
+            defaultHintCount: 3
+        };
+
+        // Znormalizowane współrzędne (nx, ny, nr w skali 0..1) gwarantują idealne dopasowanie niezależnie od rozdzielczości ekranu i zdjęcia!
+        const DEFAULT_LEVELS = [
+            {
+                id: 1,
+                name: "Poziom 1: Kosmiczna Stacja",
+                demoType: "space",
+                points: [
+                    { nx: 0.225, ny: 0.200, nr: 0.055 },
+                    { nx: 0.725, ny: 0.267, nr: 0.055 },
+                    { nx: 0.500, ny: 0.517, nr: 0.060 },
+                    { nx: 0.275, ny: 0.767, nr: 0.055 },
+                    { nx: 0.812, ny: 0.733, nr: 0.055 }
+                ],
+                locked: false,
+                completed: false
+            },
+            {
+                id: 2,
+                name: "Poziom 2: Nocne Miasto",
+                demoType: "city",
+                points: [
+                    { nx: 0.175, ny: 0.183, nr: 0.055 },
+                    { nx: 0.525, ny: 0.367, nr: 0.050 },
+                    { nx: 0.838, ny: 0.300, nr: 0.055 },
+                    { nx: 0.362, ny: 0.717, nr: 0.058 }
+                ],
+                locked: false,
+                completed: false
+            },
+            {
+                id: 3,
+                name: "Poziom 3: Świąteczna Choinka AI",
+                origUrl: "./42738.jpg",
+                aiUrl: "./bc2be064-8ad3-4ca5-9b41-9c8946a76845-1_all_59835.jpg",
+                points: [
+                    { nx: 0.095, ny: 0.835, nr: 0.095 },
+                    { nx: 0.900, ny: 0.570, nr: 0.095 },
+                    { nx: 0.695, ny: 0.630, nr: 0.070 },
+                    { nx: 0.470, ny: 0.118, nr: 0.058 },
+                    { nx: 0.735, ny: 0.308, nr: 0.058 },
+                    { nx: 0.280, ny: 0.975, nr: 0.090 }
+                ],
+                locked: true,
+                completed: false
+            }
+        ];
+
+        let levels = JSON.parse(JSON.stringify(DEFAULT_LEVELS));
+
+        let gameState = {
+            currentLevelIndex: 0,
+            activePoints: [],
+            foundIndices: new Set(),
+            timer: 0,
+            timerInterval: null,
+            hintsLeft: CONFIG.defaultHintCount,
+            isOriginalShown: false,
+            ctxOrig: null,
+            ctxAi: null,
+            imgOrig: null,
+            imgAi: null,
+            editorCtxOrig: null,
+            editorCtxAi: null,
+            editorPoints: [],
+            editorOrigImg: null,
+            editorAiImg: null,
+            editorOrigSrc: null,
+            editorAiSrc: null,
+            editorDemoType: null,
+            editingIndex: -1,
+            musicEnabled: true,
+            audioStarted: false
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initGameCanvases();
+            initEditorCanvases();
+            loadProgress();
+            initAudio();
+            renderLevelBar();
+            renderEditorLevelsList();
+            startLevel(0);
+        });
+
+        function loadProgress() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        levels = parsed;
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(levels));
+            } catch (e) {
+                showToast("⚠️ Brak miejsca w pamięci przeglądarki!", true);
+            }
+        }
+
+        function restoreDefaultLevels() {
+            levels = JSON.parse(JSON.stringify(DEFAULT_LEVELS));
+            saveProgress();
+            resetEditorForm();
+            renderLevelBar();
+            renderEditorLevelsList();
+            startLevel(0);
+            showToast("🔄 Przywrócono domyślne poziomy!");
+        }
+
+        /*******************************************************
+         * AUTORYZACJA EDYTORA (HASŁO: #62)
+         *******************************************************/
+        function isEditorUnlocked() {
+            return sessionStorage.getItem('editor_unlocked_62') === 'true';
+        }
+
+        function switchView(view) {
+            if (view === 'editor' && !isEditorUnlocked()) {
+                document.getElementById('passError').style.display = 'none';
+                document.getElementById('editorPasswordInput').value = '';
+                document.getElementById('passwordModal').classList.add('active');
+                setTimeout(() => document.getElementById('editorPasswordInput').focus(), 100);
+                return;
+            }
+
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+
+            if (view === 'game') {
+                document.getElementById('tabGameBtn').classList.add('active');
+                document.getElementById('view-game').classList.add('active');
+                document.getElementById('levelBarWrapper').style.display = 'block';
+            } else {
+                document.getElementById('tabEditorBtn').classList.add('active');
+                document.getElementById('view-editor').classList.add('active');
+                document.getElementById('levelBarWrapper').style.display = 'none';
+                renderEditorLevelsList();
+                renderEditorCanvases();
+            }
+        }
+
+        function verifyEditorPassword(e) {
+            e.preventDefault();
+            const val = document.getElementById('editorPasswordInput').value;
+            if (val === EDITOR_PASSWORD) {
+                sessionStorage.setItem('editor_unlocked_62', 'true');
+                closePasswordModal();
+                switchView('editor');
+                showToast("🔓 Odblokowano Edytor AI");
+            } else {
+                document.getElementById('passError').style.display = 'block';
+                document.getElementById('editorPasswordInput').select();
+            }
+        }
+
+        function closePasswordModal() {
+            document.getElementById('passwordModal').classList.remove('active');
+        }
+
+        function lockEditor() {
+            sessionStorage.removeItem('editor_unlocked_62');
+            switchView('game');
+            showToast("🔒 Edytor został zablokowany");
+        }
+
+        /*******************************************************
+         * AUDIO (./retro_bgm.wav)
+         *******************************************************/
+        function initAudio() {
+            const audio = document.getElementById('bgmAudio');
+            const slider = document.getElementById('volumeSlider');
+            const savedVol = localStorage.getItem('znajdz_roznice_vol');
+            const savedMute = localStorage.getItem('znajdz_roznice_mute');
+
+            if (savedVol !== null) {
+                slider.value = savedVol;
+                audio.volume = parseFloat(savedVol);
+            } else {
+                audio.volume = 0.35;
+            }
+
+            if (savedMute === 'true') {
+                gameState.musicEnabled = false;
+                updateAudioUI(false);
+            } else {
+                gameState.musicEnabled = true;
+                updateAudioUI(true);
+            }
+
+            const unlockAudio = () => {
+                if (!gameState.audioStarted && gameState.musicEnabled) {
+                    audio.play().then(() => {
+                        gameState.audioStarted = true;
+                        updateAudioUI(true);
+                    }).catch(() => {});
+                }
+                document.removeEventListener('pointerdown', unlockAudio);
+            };
+            document.addEventListener('pointerdown', unlockAudio);
+        }
+
+        function toggleMusic() {
+            const audio = document.getElementById('bgmAudio');
+            gameState.musicEnabled = !gameState.musicEnabled;
+            localStorage.setItem('znajdz_roznice_mute', !gameState.musicEnabled);
+
+            if (gameState.musicEnabled) {
+                audio.play().then(() => {
+                    gameState.audioStarted = true;
+                }).catch(() => {
+                    showToast("⚠️ Brak pliku retro_bgm.wav w folderze", true);
+                });
+            } else {
+                audio.pause();
+            }
+            updateAudioUI(gameState.musicEnabled);
+        }
+
+        function changeVolume(val) {
+            const audio = document.getElementById('bgmAudio');
+            audio.volume = parseFloat(val);
+            localStorage.setItem('znajdz_roznice_vol', val);
+        }
+
+        function updateAudioUI(isPlaying) {
+            document.getElementById('musicToggleBtn').textContent = isPlaying ? '🔊 Muzyka WŁ.' : '🔇 Muzyka WYŁ.';
+        }
+
+        /*******************************************************
+         * SILNIK GRY
+         *******************************************************/
+        function initGameCanvases() {
+            const canvasOrig = document.getElementById('canvasOriginal');
+            const canvasAi = document.getElementById('canvasAi');
+            gameState.ctxOrig = canvasOrig.getContext('2d');
+            gameState.ctxAi = canvasAi.getContext('2d');
+
+            canvasOrig.addEventListener('click', (e) => handleGameClick(e, 'orig'));
+            canvasAi.addEventListener('click', (e) => handleGameClick(e, 'ai'));
+        }
+
+        function isLevelUnlocked(index) {
+            const lvl = levels[index];
+            if (!lvl) return false;
+            if (!lvl.locked) return true;
+            for (let i = 0; i < index; i++) {
+                if (!levels[i].completed) return false;
+            }
+            return true;
+        }
+
+        function normalizePoint(p, refW, refH) {
+            if (typeof p.nx === 'number' && typeof p.ny === 'number') {
+                return { nx: p.nx, ny: p.ny, nr: p.nr || 0.055 };
+            }
+            const w = refW || 800;
+            const h = refH || 600;
+            return {
+                nx: p.x / w,
+                ny: p.y / h,
+                nr: (p.radius || 40) / w
+            };
+        }
+
+        function startLevel(index) {
+            if (index < 0 || index >= levels.length) return;
+            if (!isLevelUnlocked(index)) {
+                showToast("🔒 Ukończ wcześniejsze poziomy, aby odblokować!", true);
+                return;
+            }
+
+            resetTimer();
+            gameState.foundIndices.clear();
+            gameState.hintsLeft = CONFIG.defaultHintCount;
+            updateHintButton();
+            gameState.currentLevelIndex = index;
+
+            const level = levels[index];
+            renderLevelBar();
+
+            if (level.demoType) {
+                createDemoPair(level.demoType, (imgOrig, imgAi) => {
+                    gameState.imgOrig = imgOrig;
+                    gameState.imgAi = imgAi;
+                    gameState.activePoints = level.points.map(p => normalizePoint(p, imgAi.width, imgAi.height));
+                    updateCounter();
+                    drawImages();
+                });
+            } else {
+                loadAndDrawImages(level.origUrl, level.aiUrl, (imgOrig, imgAi) => {
+                    gameState.imgOrig = imgOrig;
+                    gameState.imgAi = imgAi;
+                    gameState.activePoints = level.points.map(p => normalizePoint(p, imgAi.width, imgAi.height));
+                    updateCounter();
+                    drawImages();
+                });
+            }
+        }
+
+        function loadAndDrawImages(origPath, aiPath, callback) {
+            let loaded = 0;
+            const imgOrig = new Image();
+            const imgAi = new Image();
+
+            const checkDone = () => {
+                loaded++;
+                if (loaded === 2) callback(imgOrig, imgAi);
+            };
+
+            imgOrig.onload = checkDone;
+            imgAi.onload = checkDone;
+            imgOrig.onerror = () => showToast("⚠️ Nie znaleziono pliku: " + origPath, true);
+            imgAi.onerror = () => showToast("⚠️ Nie znaleziono pliku: " + aiPath, true);
+
+            imgOrig.src = origPath;
+            imgAi.src = aiPath;
+        }
+
+        function createDemoPair(type, callback) {
+            const w = 800, h = 600;
+            const c1 = document.createElement('canvas');
+            const c2 = document.createElement('canvas');
+            c1.width = c2.width = w;
+            c1.height = c2.height = h;
+            const ctx1 = c1.getContext('2d');
+            const ctx2 = c2.getContext('2d');
+
+            const drawBase = (ctx, isAi) => {
+                if (type === 'space') {
+                    ctx.fillStyle = '#090d16';
+                    ctx.fillRect(0, 0, w, h);
+                    ctx.fillStyle = '#ffffff';
+                    for (let i = 0; i < 45; i++) {
+                        ctx.fillRect((i * 73) % w, (i * 137) % h, 3, 3);
+                    }
+                    ctx.fillStyle = '#3b82f6';
+                    ctx.beginPath();
+                    ctx.arc(180, 120, 45, 0, Math.PI * 2);
+                    ctx.fill();
+                    if (isAi) {
+                        ctx.strokeStyle = '#fbbf24';
+                        ctx.lineWidth = 6;
+                        ctx.beginPath();
+                        ctx.ellipse(180, 120, 75, 18, -0.3, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.fillRect(560, 145, 40, 30);
+                    ctx.fillStyle = isAi ? '#ef4444' : '#38bdf8';
+                    ctx.fillRect(515, 150, 40, 20);
+                    ctx.fillRect(605, 150, 40, 20);
+
+                    ctx.fillStyle = '#475569';
+                    ctx.fillRect(310, 310, 180, 70);
+                    if (!isAi) {
+                        ctx.fillStyle = '#22d3ee';
+                        ctx.beginPath();
+                        ctx.arc(400, 310, 40, Math.PI, 0);
+                        ctx.fill();
+                    }
+
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(0, 490, w, 110);
+                    if (isAi) {
+                        ctx.fillStyle = '#a855f7';
+                        ctx.beginPath();
+                        ctx.arc(220, 465, 24, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    ctx.strokeStyle = '#cbd5e1';
+                    ctx.lineWidth = 5;
+                    ctx.beginPath();
+                    ctx.moveTo(650, 490);
+                    ctx.lineTo(650, 430);
+                    ctx.stroke();
+                    if (!isAi) {
+                        ctx.fillStyle = '#10b981';
+                        ctx.beginPath();
+                        ctx.arc(650, 425, 12, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                } else {
+                    ctx.fillStyle = '#1e1b4b';
+                    ctx.fillRect(0, 0, w, h);
+                    ctx.fillStyle = isAi ? '#f87171' : '#fef08a';
+                    ctx.beginPath();
+                    ctx.arc(140, 110, 40, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(80, 250, 160, 350);
+                    ctx.fillRect(320, 180, 200, 420);
+                    ctx.fillRect(580, 220, 150, 380);
+
+                    ctx.fillStyle = '#facc15';
+                    ctx.fillRect(350, 210, 35, 35);
+                    if (!isAi) {
+                        ctx.fillRect(410, 210, 35, 35);
+                    }
+                    ctx.fillRect(350, 280, 35, 35);
+                    ctx.fillRect(410, 280, 35, 35);
+
+                    if (isAi) {
+                        ctx.strokeStyle = '#38bdf8';
+                        ctx.lineWidth = 6;
+                        ctx.beginPath();
+                        ctx.moveTo(670, 220);
+                        ctx.lineTo(670, 150);
+                        ctx.stroke();
+                    }
+
+                    ctx.fillStyle = '#64748b';
+                    ctx.fillRect(285, 430, 10, 170);
+                    if (!isAi) {
+                        ctx.fillStyle = '#fde047';
+                        ctx.beginPath();
+                        ctx.arc(290, 425, 18, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            };
+
+            drawBase(ctx1, false);
+            drawBase(ctx2, true);
+
+            const img1 = new Image();
+            const img2 = new Image();
+            let ready = 0;
+            const done = () => { if (++ready === 2) callback(img1, img2); };
+            img1.onload = done;
+            img2.onload = done;
+            img1.src = c1.toDataURL();
+            img2.src = c2.toDataURL();
+        }
+
+        function drawImages() {
+            if (!gameState.imgOrig || !gameState.imgAi) return;
+
+            const canvasOrig = document.getElementById('canvasOriginal');
+            const canvasAi = document.getElementById('canvasAi');
+
+            // Ustawiamy wspólne proporcje na bazie obrazu AI, żeby oba kadry miały identyczną wysokość obok siebie
+            const targetW = gameState.imgAi.width;
+            const targetH = gameState.imgAi.height;
+
+            canvasOrig.width = targetW;
+            canvasOrig.height = targetH;
+            canvasAi.width = targetW;
+            canvasAi.height = targetH;
+
+            if (gameState.isOriginalShown) {
+                gameState.ctxOrig.drawImage(gameState.imgOrig, 0, 0, targetW, targetH);
+                gameState.ctxAi.drawImage(gameState.imgOrig, 0, 0, targetW, targetH);
+            } else {
+                gameState.ctxOrig.drawImage(gameState.imgOrig, 0, 0, targetW, targetH);
+                gameState.ctxAi.drawImage(gameState.imgAi, 0, 0, targetW, targetH);
+
+                gameState.foundIndices.forEach(idx => {
+                    const p = gameState.activePoints[idx];
+                    const px = p.nx * targetW;
+                    const py = p.ny * targetH;
+                    const pr = p.nr * targetW;
+                    drawMarker(gameState.ctxOrig, px, py, pr);
+                    drawMarker(gameState.ctxAi, px, py, pr);
+                });
+            }
+        }
+
+        function drawMarker(ctx, x, y, radius) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = Math.max(4, radius * 0.1);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function handleGameClick(e, source) {
+            const canvas = source === 'orig' ? document.getElementById('canvasOriginal') : document.getElementById('canvasAi');
+            const rect = canvas.getBoundingClientRect();
+
+            const clickNx = (e.clientX - rect.left) / rect.width;
+            const clickNy = (e.clientY - rect.top) / rect.height;
+            const aspect = rect.height / rect.width;
+
+            createRipple(source, e.clientX - rect.left, e.clientY - rect.top);
+
+            for (let i = 0; i < gameState.activePoints.length; i++) {
+                if (gameState.foundIndices.has(i)) continue;
+
+                const p = gameState.activePoints[i];
+                const dx = p.nx - clickNx;
+                const dy = (p.ny - clickNy) * aspect;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist <= p.nr) {
+                    gameState.foundIndices.add(i);
+                    drawImages();
+                    updateCounter();
+                    showToast("✨ Znaleziono różnicę!");
+
+                    if (gameState.foundIndices.size === gameState.activePoints.length) {
+                        winLevel();
+                    }
+                    return;
+                }
+            }
+
+            showToast("Brak różnicy w tym miejscu", true);
+        }
+
+        function createRipple(source, x, y) {
+            const ripple = document.createElement('div');
+            ripple.className = 'click-ripple';
+            ripple.style.width = '36px';
+            ripple.style.height = '36px';
+            ripple.style.border = '2px solid rgba(239, 68, 68, 0.8)';
+            ripple.style.left = (x - 18) + 'px';
+            ripple.style.top = (y - 18) + 'px';
+
+            const parent = source === 'orig'
+                ? document.getElementById('canvasOriginal').parentElement
+                : document.getElementById('canvasAi').parentElement;
+            parent.appendChild(ripple);
+
+            setTimeout(() => ripple.remove(), 600);
+        }
+
+        function useHint() {
+            if (gameState.hintsLeft <= 0) return;
+
+            for (let i = 0; i < gameState.activePoints.length; i++) {
+                if (!gameState.foundIndices.has(i)) {
+                    gameState.foundIndices.add(i);
+                    gameState.hintsLeft--;
+                    updateHintButton();
+                    updateCounter();
+                    drawImages();
+
+                    const canvasAi = document.getElementById('canvasAi');
+                    const p = gameState.activePoints[i];
+                    drawMarker(gameState.ctxAi, p.nx * canvasAi.width, p.ny * canvasAi.height, p.nr * canvasAi.width * 1.35);
+                    setTimeout(drawImages, 450);
+
+                    if (gameState.foundIndices.size === gameState.activePoints.length) {
+                        winLevel();
+                    }
+                    return;
+                }
+            }
+        }
+
+        function updateHintButton() {
+            const btn = document.getElementById('hintBtn');
+            document.getElementById('hintCount').textContent = `(${gameState.hintsLeft})`;
+            btn.disabled = gameState.hintsLeft <= 0;
+        }
+
+        function showOriginal(show) {
+            gameState.isOriginalShown = show;
+            drawImages();
+        }
+
+        function updateCounter() {
+            document.getElementById('counterText').textContent =
+                `Różnice: ${gameState.foundIndices.size}/${gameState.activePoints.length}`;
+        }
+
+        function resetGame() {
+            startLevel(gameState.currentLevelIndex);
+        }
+
+        function resetTimer() {
+            clearInterval(gameState.timerInterval);
+            gameState.timer = 0;
+            updateTimerDisplay();
+            gameState.timerInterval = setInterval(() => {
+                gameState.timer++;
+                updateTimerDisplay();
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(gameState.timer / 60).toString().padStart(2, '0');
+            const secs = (gameState.timer % 60).toString().padStart(2, '0');
+            document.getElementById('timerText').textContent = `${mins}:${secs}`;
+        }
+
+        function winLevel() {
+            clearInterval(gameState.timerInterval);
+            levels[gameState.currentLevelIndex].completed = true;
+            saveProgress();
+            renderLevelBar();
+
+            document.getElementById('statTime').textContent = document.getElementById('timerText').textContent;
+            document.getElementById('statHints').textContent = CONFIG.defaultHintCount - gameState.hintsLeft;
+
+            const nextBtn = document.getElementById('nextLevelBtn');
+            nextBtn.style.display = (gameState.currentLevelIndex >= levels.length - 1) ? 'none' : 'inline-flex';
+
+            document.getElementById('victoryModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('victoryModal').classList.remove('active');
+        }
+
+        function nextLevel() {
+            closeModal();
+            if (gameState.currentLevelIndex < levels.length - 1) {
+                startLevel(gameState.currentLevelIndex + 1);
+            }
+        }
+
+        function renderLevelBar() {
+            const container = document.getElementById('levelContainer');
+            container.innerHTML = '';
+
+            levels.forEach((lvl, idx) => {
+                const unlocked = isLevelUnlocked(idx);
+                const pill = document.createElement('div');
+                pill.className = 'level-pill';
+
+                if (idx === gameState.currentLevelIndex) pill.classList.add('active');
+                if (lvl.completed) pill.classList.add('completed');
+                if (!unlocked) pill.classList.add('locked');
+
+                const icon = !unlocked ? '🔒' : (lvl.completed ? '✓' : '');
+                pill.innerHTML = `
+                    <span class="status-dot"></span>
+                    <span>${icon ? icon + ' ' : ''}${lvl.name}</span>
+                `;
+
+                pill.onclick = () => startLevel(idx);
+                container.appendChild(pill);
+            });
+        }
+
+        /*******************************************************
+         * EDYTOR AI (Z PEŁNĄ EDYCJĄ ISTNIEJĄCYCH POZIOMÓW)
+         *******************************************************/
+        function updateRadiusSlider(val) {
+            const pct = (parseFloat(val) * 100).toFixed(1).replace(/\.0$/, '');
+            document.getElementById('radiusValueLabel').textContent = pct + '%';
+            if (typeof gameState.selectedPointIdx === 'number' && gameState.selectedPointIdx >= 0 && gameState.editorPoints[gameState.selectedPointIdx]) {
+                gameState.editorPoints[gameState.selectedPointIdx].nr = parseFloat(val);
+                renderEditorCanvases();
+                renderEditorPointsList();
+            }
+        }
+
+        function findPointAt(nx, ny, aspect) {
+            for (let i = gameState.editorPoints.length - 1; i >= 0; i--) {
+                const p = gameState.editorPoints[i];
+                const dx = p.nx - nx;
+                const dy = (p.ny - ny) * aspect;
+                if (Math.hypot(dx, dy) <= p.nr) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        function initEditorCanvases() {
+            const editorOrig = document.getElementById('editorCanvasOriginal');
+            const editorAi = document.getElementById('editorCanvasAi');
+            gameState.editorCtxOrig = editorOrig.getContext('2d');
+            gameState.editorCtxAi = editorAi.getContext('2d');
+            gameState.selectedPointIdx = -1;
+
+            editorAi.addEventListener('click', (e) => {
+                if (!gameState.editorAiImg) {
+                    showToast("⚠️ Najpierw wgraj zdjęcie AI lub kliknij ✏️ Edytuj na liście!", true);
+                    return;
+                }
+                const rect = editorAi.getBoundingClientRect();
+                const nx = Number(((e.clientX - rect.left) / rect.width).toFixed(4));
+                const ny = Number(((e.clientY - rect.top) / rect.height).toFixed(4));
+                const aspect = rect.height / rect.width;
+
+                // Jeśli kliknięto w już istniejący okrąg, zaznacz go do regulacji suwakiem zamiast nakładać kolejny
+                const hitIdx = findPointAt(nx, ny, aspect);
+                if (hitIdx !== -1) {
+                    selectEditorPoint(hitIdx);
+                    showToast(`🎯 Wybrano punkt #${hitIdx + 1} (użyj suwaka promienia lub ✕, aby usunąć)`);
+                    return;
+                }
+
+                const nr = parseFloat(document.getElementById('clickRadius').value);
+                gameState.editorPoints.push({ nx, ny, nr });
+                gameState.selectedPointIdx = gameState.editorPoints.length - 1;
+                renderEditorCanvases();
+                renderEditorPointsList();
+                showToast(`🎯 Punkt #${gameState.editorPoints.length} dodany`);
+            });
+
+            editorAi.addEventListener('contextmenu', (e) => {
+                if (!gameState.editorAiImg) return;
+                e.preventDefault();
+                const rect = editorAi.getBoundingClientRect();
+                const nx = (e.clientX - rect.left) / rect.width;
+                const ny = (e.clientY - rect.top) / rect.height;
+                const aspect = rect.height / rect.width;
+                const hitIdx = findPointAt(nx, ny, aspect);
+                if (hitIdx !== -1) {
+                    removeEditorPoint(hitIdx);
+                }
+            });
+        }
+
+        function selectEditorPoint(idx) {
+            gameState.selectedPointIdx = idx;
+            const p = gameState.editorPoints[idx];
+            if (p) {
+                const slider = document.getElementById('clickRadius');
+                slider.value = p.nr;
+                const pct = (p.nr * 100).toFixed(1).replace(/\.0$/, '');
+                document.getElementById('radiusValueLabel').textContent = pct + '%';
+            }
+            renderEditorCanvases();
+            renderEditorPointsList();
+        }
+
+        function removeEditorPoint(idx) {
+            if (idx < 0 || idx >= gameState.editorPoints.length) return;
+            gameState.editorPoints.splice(idx, 1);
+            if (gameState.selectedPointIdx === idx) {
+                gameState.selectedPointIdx = -1;
+            } else if (gameState.selectedPointIdx > idx) {
+                gameState.selectedPointIdx--;
+            }
+            renderEditorCanvases();
+            renderEditorPointsList();
+            showToast(`🗑️ Usunięto punkt #${idx + 1}`);
+        }
+
+        function renderEditorPointsList() {
+            const container = document.getElementById('editorPointsList');
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (gameState.editorPoints.length === 0) {
+                container.innerHTML = '<span style="color: var(--text-muted); font-size: 0.85rem;">Brak punktów — kliknij na prawym zdjęciu (Modyfikacja AI), aby dodać.</span>';
+                return;
+            }
+
+            gameState.editorPoints.forEach((p, idx) => {
+                const isSelected = gameState.selectedPointIdx === idx;
+                const pct = (p.nr * 100).toFixed(1).replace(/\.0$/, '');
+                const chip = document.createElement('div');
+                chip.style.cssText = `
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 0.4rem;
+                    padding: 0.3rem 0.6rem;
+                    border-radius: 9999px;
+                    font-size: 0.82rem;
+                    font-weight: 600;
+                    cursor: pointer;
+                    background: ${isSelected ? 'rgba(245, 158, 11, 0.25)' : 'var(--surface)'};
+                    border: 1px solid ${isSelected ? 'var(--warning)' : 'rgba(255,255,255,0.14)'};
+                    color: var(--text);
+                `;
+                chip.innerHTML = `
+                    <span onclick="selectEditorPoint(${idx})">#${idx + 1} (${pct}%)</span>
+                    <button type="button" onclick="removeEditorPoint(${idx})" title="Usuń ten punkt"
+                            style="background: rgba(239,68,68,0.2); border: none; color: #fca5a5; width: 20px; height: 20px; border-radius: 50%; cursor: pointer; font-size: 0.75rem; display: inline-flex; align-items: center; justify-content: center;">✕</button>
+                `;
+                container.appendChild(chip);
+            });
+        }
+
+        function handleImageUpload(e, type) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > CONFIG.maxDimension || height > CONFIG.maxDimension) {
+                        if (width > height) {
+                            height = Math.round((height * CONFIG.maxDimension) / width);
+                            width = CONFIG.maxDimension;
+                        } else {
+                            width = Math.round((width * CONFIG.maxDimension) / height);
+                            height = CONFIG.maxDimension;
+                        }
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+                    gameState.editorDemoType = null;
+                    if (type === 'orig') {
+                        gameState.editorOrigSrc = dataUrl;
+                        gameState.editorOrigImg = new Image();
+                        gameState.editorOrigImg.onload = renderEditorCanvases;
+                        gameState.editorOrigImg.src = dataUrl;
+                        document.getElementById('lblOrig').classList.add('ready');
+                    } else {
+                        gameState.editorAiSrc = dataUrl;
+                        gameState.editorAiImg = new Image();
+                        gameState.editorAiImg.onload = renderEditorCanvases;
+                        gameState.editorAiImg.src = dataUrl;
+                        document.getElementById('lblAi').classList.add('ready');
+                        if (gameState.editingIndex === -1) {
+                            gameState.editorPoints = [];
+                        }
+                    }
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function editLevel(idx) {
+            const lvl = levels[idx];
+            if (!lvl) return;
+
+            gameState.editingIndex = idx;
+            document.getElementById('levelName').value = lvl.name;
+            document.getElementById('lockLevelCheck').checked = !!lvl.locked;
+            document.getElementById('editingBanner').style.display = 'flex';
+            document.getElementById('editingBannerText').textContent = `✏️ Edytujesz: ${lvl.name}`;
+            document.getElementById('saveLevelBtn').textContent = '💾 Nadpisz edytowany poziom';
+
+            renderEditorLevelsList();
+
+            if (lvl.demoType) {
+                gameState.editorDemoType = lvl.demoType;
+                gameState.editorOrigSrc = null;
+                gameState.editorAiSrc = null;
+                createDemoPair(lvl.demoType, (imgOrig, imgAi) => {
+                    gameState.editorOrigImg = imgOrig;
+                    gameState.editorAiImg = imgAi;
+                    gameState.editorPoints = lvl.points.map(p => normalizePoint(p, imgAi.width, imgAi.height));
+                    document.getElementById('lblOrig').classList.add('ready');
+                    document.getElementById('lblAi').classList.add('ready');
+                    renderEditorCanvases();
+                    renderEditorPointsList();
+                });
+            } else {
+                gameState.editorDemoType = null;
+                gameState.editorOrigSrc = lvl.origUrl;
+                gameState.editorAiSrc = lvl.aiUrl;
+                loadAndDrawImages(lvl.origUrl, lvl.aiUrl, (imgOrig, imgAi) => {
+                    gameState.editorOrigImg = imgOrig;
+                    gameState.editorAiImg = imgAi;
+                    gameState.editorPoints = lvl.points.map(p => normalizePoint(p, imgAi.width, imgAi.height));
+                    document.getElementById('lblOrig').classList.add('ready');
+                    document.getElementById('lblAi').classList.add('ready');
+                    renderEditorCanvases();
+                    renderEditorPointsList();
+                });
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast(`✏️ Wczytano do edycji: ${lvl.name}`);
+        }
+
+        function resetEditorForm() {
+            gameState.editingIndex = -1;
+            gameState.editorOrigImg = null;
+            gameState.editorAiImg = null;
+            gameState.editorOrigSrc = null;
+            gameState.editorAiSrc = null;
+            gameState.editorDemoType = null;
+            gameState.editorPoints = [];
+            gameState.selectedPointIdx = -1;
+
+            document.getElementById('levelName').value = '';
+            document.getElementById('lockLevelCheck').checked = false;
+            document.getElementById('lblOrig').classList.remove('ready');
+            document.getElementById('lblAi').classList.remove('ready');
+            document.getElementById('editingBanner').style.display = 'none';
+            document.getElementById('saveLevelBtn').textContent = '💾 Zapisz poziom w grze';
+
+            const cOrig = document.getElementById('editorCanvasOriginal');
+            const cAi = document.getElementById('editorCanvasAi');
+            cOrig.width = 400; cOrig.height = 240;
+            cAi.width = 400; cAi.height = 240;
+
+            renderEditorLevelsList();
+            renderEditorPointsList();
+        }
+
+        function renderEditorCanvases() {
+            const editorOrig = document.getElementById('editorCanvasOriginal');
+            const editorAi = document.getElementById('editorCanvasAi');
+
+            if (gameState.editorOrigImg && gameState.editorAiImg) {
+                const targetW = gameState.editorAiImg.width;
+                const targetH = gameState.editorAiImg.height;
+                editorOrig.width = targetW;
+                editorOrig.height = targetH;
+                editorAi.width = targetW;
+                editorAi.height = targetH;
+
+                gameState.editorCtxOrig.drawImage(gameState.editorOrigImg, 0, 0, targetW, targetH);
+                gameState.editorCtxAi.drawImage(gameState.editorAiImg, 0, 0, targetW, targetH);
+
+                gameState.editorPoints.forEach((p, idx) => {
+                    const ctx = gameState.editorCtxAi;
+                    const isSelected = gameState.selectedPointIdx === idx;
+                    const px = p.nx * targetW;
+                    const py = p.ny * targetH;
+                    const pr = p.nr * targetW;
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(px, py, pr, 0, Math.PI * 2);
+                    ctx.strokeStyle = isSelected ? '#38bdf8' : '#f59e0b';
+                    ctx.lineWidth = Math.max(4, pr * 0.11);
+                    ctx.stroke();
+                    ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.32)' : 'rgba(245, 158, 11, 0.28)';
+                    ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 22px sans-serif';
+                    ctx.fillText(idx + 1, px - 7, py + 7);
+                    ctx.restore();
+                });
+            } else if (gameState.editorOrigImg) {
+                editorOrig.width = gameState.editorOrigImg.width;
+                editorOrig.height = gameState.editorOrigImg.height;
+                gameState.editorCtxOrig.drawImage(gameState.editorOrigImg, 0, 0);
+            } else if (gameState.editorAiImg) {
+                editorAi.width = gameState.editorAiImg.width;
+                editorAi.height = gameState.editorAiImg.height;
+                gameState.editorCtxAi.drawImage(gameState.editorAiImg, 0, 0);
+            }
+        }
+
+        function undoLastPoint() {
+            if (gameState.editorPoints.length === 0) return;
+            gameState.editorPoints.pop();
+            gameState.selectedPointIdx = -1;
+            renderEditorCanvases();
+            renderEditorPointsList();
+            showToast("↩️ Cofnięto ostatni punkt.");
+        }
+
+        function clearPointsInEditor() {
+            gameState.editorPoints = [];
+            gameState.selectedPointIdx = -1;
+            renderEditorCanvases();
+            renderEditorPointsList();
+            showToast("Wyczyszczono punkty.");
+        }
+
+        function saveLevel() {
+            if (!gameState.editorOrigImg || !gameState.editorAiImg) {
+                showToast("⚠️ Wgraj oba zdjęcia!", true);
+                return;
+            }
+            if (gameState.editorPoints.length === 0) {
+                showToast("⚠️ Dodaj przynajmniej jeden punkt różnicy!", true);
+                return;
+            }
+
+            const name = document.getElementById('levelName').value.trim() || `Poziom ${levels.length + 1}`;
+            const locked = document.getElementById('lockLevelCheck').checked;
+
+            const updatedLevel = {
+                id: gameState.editingIndex >= 0 ? levels[gameState.editingIndex].id : Date.now(),
+                name: name,
+                points: gameState.editorPoints.map(p => ({ ...p })),
+                locked: locked,
+                completed: false
+            };
+
+            if (gameState.editorDemoType) {
+                updatedLevel.demoType = gameState.editorDemoType;
+            } else {
+                updatedLevel.origUrl = gameState.editorOrigSrc;
+                updatedLevel.aiUrl = gameState.editorAiSrc;
+            }
+
+            const targetIdx = gameState.editingIndex >= 0 ? gameState.editingIndex : levels.length;
+            if (gameState.editingIndex >= 0) {
+                levels[gameState.editingIndex] = updatedLevel;
+                showToast("💾 Zaktualizowano poziom!");
+            } else {
+                levels.push(updatedLevel);
+                showToast("💾 Dodano nowy poziom!");
+            }
+
+            saveProgress();
+            resetEditorForm();
+            renderLevelBar();
+            renderEditorLevelsList();
+            switchView('game');
+            startLevel(targetIdx);
+        }
+
+        function moveLevel(idx, dir) {
+            const newIdx = idx + dir;
+            if (newIdx < 0 || newIdx >= levels.length) return;
+            const temp = levels[idx];
+            levels[idx] = levels[newIdx];
+            levels[newIdx] = temp;
+            saveProgress();
+            renderLevelBar();
+            renderEditorLevelsList();
+            renderEditorPointsList();
+        }
+
+        function renderEditorLevelsList() {
+            const container = document.getElementById('editorLevelsList');
+            container.innerHTML = '';
+
+            levels.forEach((lvl, idx) => {
+                const item = document.createElement('div');
+                item.className = 'level-item' + (gameState.editingIndex === idx ? ' is-editing' : '');
+                item.innerHTML = `
+                    <div>
+                        <strong>${lvl.locked ? '🔒 ' : ''}${lvl.name}</strong>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">Różnic: ${lvl.points.length}</div>
+                    </div>
+                    <div class="level-item-action">
+                        <button class="icon-btn" onclick="moveLevel(${idx}, -1)" title="Przesuń wyżej" ${idx === 0 ? 'disabled' : ''}>↑</button>
+                        <button class="icon-btn" onclick="moveLevel(${idx}, 1)" title="Przesuń niżej" ${idx === levels.length - 1 ? 'disabled' : ''}>↓</button>
+                        <button class="icon-btn edit" onclick="editLevel(${idx})" title="Edytuj poziom">✏️ Edytuj</button>
+                        <button class="icon-btn" onclick="toggleLevelLock(${idx})" title="Przełącz kłódkę">${lvl.locked ? '🔓' : '🔒'}</button>
+                        <button class="icon-btn delete" onclick="deleteLevel(${idx})" title="Usuń poziom">🗑️</button>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function toggleLevelLock(idx) {
+            levels[idx].locked = !levels[idx].locked;
+            saveProgress();
+            renderLevelBar();
+            renderEditorLevelsList();
+            renderEditorPointsList();
+        }
+
+        function deleteLevel(idx) {
+            levels.splice(idx, 1);
+            if (gameState.editingIndex === idx) resetEditorForm();
+            saveProgress();
+            renderLevelBar();
+            renderEditorLevelsList();
+            showToast("Usunięto poziom.");
+        }
+
+        function downloadRetroWav() {
+            const sr = 22050;
+            const bpm = 132;
+            const stepDur = (60 / bpm) / 4;
+            const seq = [
+                76,79,84,79, 76,72,74,76, 79,0,74,79, 83,81,79,74,
+                76,81,84,83, 81,76,79,76, 77,0,77,81, 79,74,76,72
+            ];
+            const samplesPerStep = Math.floor(sr * stepDur * 2);
+            const totalSamples = seq.length * samplesPerStep;
+            const buffer = new ArrayBuffer(44 + totalSamples * 2);
+            const view = new DataView(buffer);
+
+            const writeStr = (offset, str) => {
+                for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+            };
+
+            writeStr(0, 'RIFF');
+            view.setUint32(4, 36 + totalSamples * 2, true);
+            writeStr(8, 'WAVE');
+            writeStr(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sr, true);
+            view.setUint32(28, sr * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeStr(36, 'data');
+            view.setUint32(40, totalSamples * 2, true);
+
+            let offset = 44;
+            for (let s = 0; s < seq.length; s++) {
+                const note = seq[s];
+                const freq = note ? 440 * Math.pow(2, (note - 69) / 12) : 0;
+                for (let i = 0; i < samplesPerStep; i++) {
+                    const t = i / sr;
+                    const env = Math.max(0, 1 - (i / samplesPerStep) * 0.4);
+                    const val = freq > 0 ? (((t * freq) % 1 < 0.25 ? 1 : -1) * 0.35 * env) : 0;
+                    view.setInt16(offset, Math.max(-32768, Math.min(32767, val * 32767)), true);
+                    offset += 2;
+                }
+            }
+
+            const blob = new Blob([buffer], { type: 'audio/wav' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'retro_bgm.wav';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast("🎵 Pobrano plik retro_bgm.wav!");
+        }
+
+        function generateGitHubHtml() {
+            const exportedLevels = levels.map(l => ({ ...l, completed: false }));
+            let htmlContent = document.documentElement.outerHTML;
+            const replacement = `const DEFAULT_LEVELS = ${JSON.stringify(exportedLevels, null, 2)};`;
+            const regex = /const DEFAULT_LEVELS = \[[\s\S]*?\];/;
+
+            if (regex.test(htmlContent)) {
+                htmlContent = htmlContent.replace(regex, replacement);
+            } else {
+                showToast("⚠️ Błąd generowania pliku.", true);
+                return;
+            }
+
+            const blob = new Blob([`<!DOCTYPE html>
+${htmlContent}`], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'index.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast("🚀 Wygenerowano index.html dla GitHub Pages!");
+        }
+
+        function showToast(msg, isError = false) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            if (isError) toast.style.borderColor = 'var(--error)';
+            toast.innerHTML = `<span>${isError ? '❌' : '✨'}</span><span>${msg}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 250);
+            }, 2200);
+        }
+    </script>
+</body>
+</html>
