@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moje Projekty | Krzysztof Suwała</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-hover: #273549;
+            --border: rgba(255, 255, 255, 0.1);
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #4f46e5;
+            --accent: #10b981;
+            --warning: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: radial-gradient(circle at top, #1e1b4b 0%, var(--bg) 55%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1060px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #c7d2fe, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (min-width: 768px) {
+            .grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 1.75rem;
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            background: var(--surface-hover);
+            border-color: rgba(129, 140, 248, 0.5);
+            box-shadow: 0 18px 30px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 0.3rem 0.75rem;
+            border-radius: 9999px;
+            margin-bottom: 1rem;
+            width: fit-content;
+        }
+
+        .badge.school {
+            background: rgba(16, 185, 129, 0.15);
+            color: #6ee7b7;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .badge.game {
+            background: rgba(79, 70, 229, 0.2);
+            color: #a5b4fc;
+            border: 1px solid rgba(99, 102, 241, 0.35);
+        }
+
+        .badge.duo {
+            background: rgba(245, 158, 11, 0.18);
+            color: #fcd34d;
+            border: 1px solid rgba(245, 158, 11, 0.35);
+        }
+
+        .card h2 {
+            font-size: 1.35rem;
+            font-weight: 700;
+            margin-bottom: 0.6rem;
+        }
+
+        .card p {
+            color: var(--text-muted);
+            font-size: 0.94rem;
+            line-height: 1.55;
+            margin-bottom: 1.5rem;
+        }
+
+        .cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: #a5b4fc;
+        }
+
+        .card.school-card .cta {
+            color: #6ee7b7;
+        }
+
+        .card.duo-card .cta {
+            color: #fcd34d;
+        }
+
+        footer {
+            margin-top: 2.5rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.82rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Wybierz Projekt</h1>
+            <p>Katalog opublikowanych stron i aplikacji</p>
+        </header>
+
+        <div class="grid">
+            <!-- Karta 1: Szkoła nauki jazdy -->
+            <a href="./szkola.html" class="card school-card">
+                <div>
+                    <span class="badge school">🚗 Strona informacyjna</span>
+                    <h2>Szkoła Nauki Jazdy</h2>
+                    <p>Oferta kursów prawa jazdy, informacje o szkoleniach, cennik oraz dane kontaktowe.</p>
+                </div>
+                <span class="cta">Otwórz stronę →</span>
+            </a>
+
+            <!-- Karta 2: Gra Znajdź Różnice AI -->
+            <a href="./gra.html" class="card">
+                <div>
+                    <span class="badge game">🔍 Gra przeglądarkowa</span>
+                    <h2>Znajdź Różnice AI</h2>
+                    <p>Porównuj zdjęcia oryginalne i zmodyfikowane przez AI, odkrywaj ukryte detale i twórz własne plansze.</p>
+                </div>
+                <span class="cta">Uruchom grę →</span>
+            </a>
+
+            <!-- Karta 3: Gra Saper Duo -->
+            <a href="./Saper-duo.html" class="card duo-card">
+                <div>
+                    <span class="badge duo">💣 Gra dla 2 graczy</span>
+                    <h2>Saper Duo</h2>
+                    <p>Klasyczny saper w pojedynku dla dwóch graczy — odkrywaj pola, unikaj min i zdobądź więcej punktów.</p>
+                </div>
+                <span class="cta">Zagraj w duecie →</span>
+            </a>
+        </div>
+
+        <footer>
+            GitHub Pages
+        </footer>
+    </div>
+</body>
+</html>
