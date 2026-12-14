@@ -15,6 +15,7 @@
             --primary: #4f46e5;
             --accent: #10b981;
             --warning: #f59e0b;
+            --puzzle: #ec4899;
         }
 
         * {
@@ -37,7 +38,7 @@
 
         .container {
             width: 100%;
-            max-width: 1060px;
+            max-width: 960px;
         }
 
         header {
@@ -66,9 +67,9 @@
             gap: 1.5rem;
         }
 
-        @media (min-width: 768px) {
+        @media (min-width: 680px) {
             .grid {
-                grid-template-columns: repeat(3, 1fr);
+                grid-template-columns: repeat(2, 1fr);
             }
         }
 
@@ -124,6 +125,12 @@
             border: 1px solid rgba(245, 158, 11, 0.35);
         }
 
+        .badge.puzzle {
+            background: rgba(236, 72, 153, 0.18);
+            color: #f9a8d4;
+            border: 1px solid rgba(236, 72, 153, 0.35);
+        }
+
         .card h2 {
             font-size: 1.35rem;
             font-weight: 700;
@@ -152,6 +159,10 @@
 
         .card.duo-card .cta {
             color: #fcd34d;
+        }
+
+        .card.puzzle-card .cta {
+            color: #f9a8d4;
         }
 
         footer {
@@ -198,6 +209,16 @@
                     <p>Klasyczny saper w pojedynku dla dwóch graczy — odkrywaj pola, unikaj min i zdobądź więcej punktów.</p>
                 </div>
                 <span class="cta">Zagraj w duecie →</span>
+            </a>
+
+            <!-- Karta 4: Gra Puzzle Studio -->
+            <a href="./Puzzle-studio.html" class="card puzzle-card">
+                <div>
+                    <span class="badge puzzle">🧩 Gra logiczna</span>
+                    <h2>Puzzle Studio</h2>
+                    <p>Układaj interaktywne puzzle z wybranych obrazów, dopasowuj poziom trudności i baw się układankami.</p>
+                </div>
+                <span class="cta">Ułóż puzzle →</span>
             </a>
         </div>
 
