@@ -92,6 +92,19 @@
             text-shadow: 0 2px 4px rgba(0,0,0,0.8);
         }
 
+        /* Animacja rzutu kostką */
+        @keyframes diceRollAnim {
+            0% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(-18deg) scale(1.15); }
+            50% { transform: rotate(18deg) scale(1.15); }
+            75% { transform: rotate(-10deg) scale(1.08); }
+            100% { transform: rotate(0deg) scale(1); }
+        }
+
+        .dice-rolling {
+            animation: diceRollAnim 0.4s ease-in-out;
+        }
+
         /* Własny pasek przewijania dla dużych plansz na małych ekranach */
         .board-scroll::-webkit-scrollbar {
             height: 6px;
@@ -109,13 +122,24 @@
 </head>
 <body class="min-h-screen flex flex-col items-center justify-between p-2 sm:p-4">
 
-    <!-- Górny pasek: Tytuł, Ustawienia i Restart -->
+    <!-- Górny pasek: Powrót, Tytuł, Ustawienia i Restart -->
     <header class="w-full max-w-2xl flex flex-wrap items-center justify-between gap-2 bg-slate-800/90 border border-slate-700 p-2.5 sm:p-3 rounded-2xl shadow-lg">
-        <div class="flex items-center gap-2">
-            <span class="text-2xl">💣</span>
-            <div>
-                <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-none">SAPER DUO</h1>
-                <span class="text-[11px] text-slate-400 font-medium">2 Graczy • Hot-Seat</span>
+        <div class="flex items-center gap-2 sm:gap-2.5">
+            <!-- Przycisk powrotu do strony głównej (index.html) -->
+            <a href="index.html" title="Powrót do strony głównej" class="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 text-xs sm:text-sm font-bold px-3 py-2 rounded-xl transition active:scale-95 shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+                <span class="hidden sm:inline">Strona główna</span>
+                <span class="sm:hidden">Powrót</span>
+            </a>
+
+            <div class="flex items-center gap-2">
+                <span class="text-2xl">💣</span>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-none">SAPER DUO</h1>
+                    <span class="text-[11px] text-slate-400 font-medium">2 Graczy • Hot-Seat</span>
+                </div>
             </div>
         </div>
 
@@ -178,9 +202,16 @@
                     class="bg-transparent font-bold text-sm sm:text-base text-white focus:bg-slate-900 focus:px-1.5 rounded outline-none w-full truncate">
                 <span id="p1TurnBadge" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-sky-500 text-slate-950 shrink-0">TURA</span>
             </div>
-            <div class="flex items-baseline justify-between">
-                <span class="text-xs text-slate-400">Punkty:</span>
-                <span id="p1Score" class="text-2xl sm:text-3xl font-extrabold text-sky-400">0</span>
+            <div class="flex items-center justify-between mt-1">
+                <div>
+                    <span class="text-[11px] text-slate-400 block leading-none">Punkty:</span>
+                    <span id="p1Score" class="text-2xl sm:text-3xl font-extrabold text-sky-400 leading-tight">0</span>
+                </div>
+                <!-- Przycisk rzutu kostką dla Gracza 1 -->
+                <button id="p1DiceBtn" title="Rzuć kostką (losowanie kto zaczyna)" class="flex items-center gap-1.5 bg-slate-900/90 hover:bg-slate-700 border border-slate-600/80 rounded-xl px-2.5 py-1.5 transition active:scale-90 shadow">
+                    <span id="p1DiceFace" class="text-xl leading-none">🎲</span>
+                    <span id="p1DiceVal" class="text-xs font-extrabold text-slate-300">Rzuć</span>
+                </button>
             </div>
         </div>
 
@@ -191,9 +222,16 @@
                     class="bg-transparent font-bold text-sm sm:text-base text-white focus:bg-slate-900 focus:px-1.5 rounded outline-none w-full truncate">
                 <span id="p2TurnBadge" class="hidden text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 shrink-0">TURA</span>
             </div>
-            <div class="flex items-baseline justify-between">
-                <span class="text-xs text-slate-400">Punkty:</span>
-                <span id="p2Score" class="text-2xl sm:text-3xl font-extrabold text-amber-400">0</span>
+            <div class="flex items-center justify-between mt-1">
+                <div>
+                    <span class="text-[11px] text-slate-400 block leading-none">Punkty:</span>
+                    <span id="p2Score" class="text-2xl sm:text-3xl font-extrabold text-amber-400 leading-tight">0</span>
+                </div>
+                <!-- Przycisk rzutu kostką dla Gracza 2 -->
+                <button id="p2DiceBtn" title="Rzuć kostką (losowanie kto zaczyna)" class="flex items-center gap-1.5 bg-slate-900/90 hover:bg-slate-700 border border-slate-600/80 rounded-xl px-2.5 py-1.5 transition active:scale-90 shadow">
+                    <span id="p2DiceFace" class="text-xl leading-none">🎲</span>
+                    <span id="p2DiceVal" class="text-xs font-extrabold text-slate-300">Rzuć</span>
+                </button>
             </div>
         </div>
     </section>
@@ -406,6 +444,29 @@
                 noise.stop(this.ctx.currentTime + duration);
             }
 
+            // Krótki dźwięk grzechotania / rzutu kostką
+            playDice() {
+                if (this.muted) return;
+                this.init();
+                const ticks = [0, 0.07, 0.14, 0.22, 0.31];
+                ticks.forEach((delay, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    const t = this.ctx.currentTime + delay;
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(280 + idx * 55, t);
+                    osc.frequency.exponentialRampToValueAtTime(140, t + 0.045);
+
+                    gain.gain.setValueAtTime(0.14, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.05);
+                });
+            }
+
             // Fanfara zwycięstwa na koniec gry
             playWin() {
                 if (this.muted) return;
@@ -448,6 +509,7 @@
             grid: [],
             currentPlayer: 1, // 1 lub 2
             scores: { 1: 0, 2: 0 },
+            diceRolls: { 1: null, 2: null },
             inputMode: 'reveal', // 'reveal' lub 'flag'
             firstMove: true,
             gameOver: false
@@ -471,6 +533,8 @@
         const minesLeftCountEl = document.getElementById('minesLeftCount');
         const statusToastEl = document.getElementById('statusToast');
         const gameOverModal = document.getElementById('gameOverModal');
+        const p1DiceBtn = document.getElementById('p1DiceBtn');
+        const p2DiceBtn = document.getElementById('p2DiceBtn');
 
         // Inicjalizacja lub restart gry
         function initGame() {
@@ -481,9 +545,12 @@
             state.minesRemaining = config.mines;
             state.currentPlayer = 1;
             state.scores = { 1: 0, 2: 0 };
+            state.diceRolls = { 1: null, 2: null };
             state.firstMove = true;
             state.gameOver = false;
             state.grid = [];
+
+            resetDiceUI();
 
             gameOverModal.classList.add('hidden');
             gameOverModal.classList.remove('flex');
@@ -932,6 +999,84 @@
             statusToastEl.textContent = text;
         }
 
+        // Symbole oczek kostki (1-6)
+        const DICE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+
+        function resetDiceUI() {
+            [1, 2].forEach(p => {
+                const faceEl = document.getElementById(`p${p}DiceFace`);
+                const valEl = document.getElementById(`p${p}DiceVal`);
+                const btnEl = document.getElementById(`p${p}DiceBtn`);
+                if (faceEl) faceEl.textContent = '🎲';
+                if (valEl) {
+                    valEl.textContent = 'Rzuć';
+                    valEl.className = 'text-xs font-extrabold text-slate-300';
+                }
+                if (btnEl) {
+                    btnEl.classList.remove('border-emerald-500', 'bg-emerald-950/40');
+                    btnEl.classList.add('border-slate-600/80');
+                }
+            });
+        }
+
+        function handleDiceRoll(player) {
+            // Jeśli obaj gracze już rzucili i nie było remisu, kolejny rzut rozpoczyna nową rundę losowania
+            if (state.diceRolls[1] !== null && state.diceRolls[2] !== null && state.diceRolls[1] !== state.diceRolls[2]) {
+                state.diceRolls = { 1: null, 2: null };
+                resetDiceUI();
+            }
+
+            sound.playDice();
+
+            const btnEl = document.getElementById(`p${player}DiceBtn`);
+            const faceEl = document.getElementById(`p${player}DiceFace`);
+            const valEl = document.getElementById(`p${player}DiceVal`);
+
+            btnEl.classList.remove('dice-rolling');
+            void btnEl.offsetWidth; // restart animacji CSS
+            btnEl.classList.add('dice-rolling');
+
+            const roll = Math.floor(Math.random() * 6) + 1;
+            state.diceRolls[player] = roll;
+
+            faceEl.textContent = DICE_FACES[roll - 1];
+            valEl.textContent = `${roll}`;
+            valEl.className = player === 1 ? 'text-sm font-extrabold text-sky-400' : 'text-sm font-extrabold text-amber-400';
+
+            const r1 = state.diceRolls[1];
+            const r2 = state.diceRolls[2];
+            const pName = getPlayerName(player);
+
+            if (r1 !== null && r2 !== null) {
+                const p1Btn = document.getElementById('p1DiceBtn');
+                const p2Btn = document.getElementById('p2DiceBtn');
+                p1Btn.classList.remove('border-emerald-500', 'bg-emerald-950/40');
+                p2Btn.classList.remove('border-emerald-500', 'bg-emerald-950/40');
+
+                if (r1 > r2) {
+                    state.currentPlayer = 1;
+                    p1Btn.classList.add('border-emerald-500', 'bg-emerald-950/40');
+                    updateScoreboardUI();
+                    updateStatus(`🎲 ${r1}:${r2} – Zaczyna ${getPlayerName(1)}!`);
+                } else if (r2 > r1) {
+                    state.currentPlayer = 2;
+                    p2Btn.classList.add('border-emerald-500', 'bg-emerald-950/40');
+                    updateScoreboardUI();
+                    updateStatus(`🎲 ${r1}:${r2} – Zaczyna ${getPlayerName(2)}!`);
+                } else {
+                    // Remis – resetujemy rzuty do dogrywki
+                    updateStatus(`🎲 Remis ${r1}:${r2}! Rzućcie jeszcze raz!`);
+                    setTimeout(() => {
+                        state.diceRolls = { 1: null, 2: null };
+                        resetDiceUI();
+                    }, 1100);
+                }
+            } else {
+                const otherName = getPlayerName(player === 1 ? 2 : 1);
+                updateStatus(`🎲 ${pName} wyrzucił ${roll} – teraz rzuca ${otherName}`);
+            }
+        }
+
         // Aktualizacja karty aktywnego gracza i wyników
         function updateScoreboardUI() {
             document.getElementById('p1Score').textContent = state.scores[1];
@@ -1003,6 +1148,9 @@
 
         modeRevealBtn.addEventListener('click', () => setInputMode('reveal'));
         modeFlagBtn.addEventListener('click', () => setInputMode('flag'));
+
+        p1DiceBtn.addEventListener('click', () => handleDiceRoll(1));
+        p2DiceBtn.addEventListener('click', () => handleDiceRoll(2));
 
         soundToggleBtn.addEventListener('click', () => {
             const isMuted = sound.toggleMute();
