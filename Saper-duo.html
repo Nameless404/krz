@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Saper Duo - Rywalizacja 2 Graczy</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+            color: #f8fafc;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Klasyczne kolory cyfr Sapera o wysokim kontraście na ciemnym tle */
+        .num-1 { color: #38bdf8; } /* Jasny niebieski */
+        .num-2 { color: #4ade80; } /* Zielony */
+        .num-3 { color: #f87171; } /* Czerwony */
+        .num-4 { color: #c084fc; } /* Fioletowy */
+        .num-5 { color: #fb923c; } /* Pomarańczowy */
+        .num-6 { color: #2dd4bf; } /* Turkusowy */
+        .num-7 { color: #f472b6; } /* Różowy */
+        .num-8 { color: #e2e8f0; } /* Jasnoszary */
+
+        /* Stylizacja kafelków */
+        .cell {
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            border-radius: 6px;
+            transition: transform 0.08s ease, background-color 0.15s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .cell-hidden {
+            background: linear-gradient(145deg, #334155, #1e293b);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 4px rgba(0, 0, 0, 0.3);
+            border: 1px solid #475569;
+        }
+
+        .cell-hidden:active {
+            transform: scale(0.92);
+        }
+
+        .cell-revealed {
+            background-color: #0f172a;
+            border: 1px solid #1e293b;
+            cursor: default;
+        }
+
+        .cell-mine-exploded {
+            background-color: #7f1d1d;
+            border: 1px solid #ef4444;
+            animation: shake 0.35s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        .cell-mine-defused {
+            background-color: #064e3b;
+            border: 1px solid #10b981;
+        }
+
+        /* Animacja trzęsienia przy wybuchu */
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-3px, 0, 0); }
+            40%, 60% { transform: translate3d(3px, 0, 0); }
+        }
+
+        /* Animacja pływających punktów (+1, -5 itd.) */
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-28px) scale(1.2); }
+        }
+
+        .score-popup {
+            position: absolute;
+            pointer-events: none;
+            font-weight: 800;
+            font-size: 0.9rem;
+            z-index: 50;
+            animation: floatUp 0.9s ease-out forwards;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+        }
+
+        /* Własny pasek przewijania dla dużych plansz na małych ekranach */
+        .board-scroll::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+        .board-scroll::-webkit-scrollbar-track {
+            background: #1e293b;
+            border-radius: 4px;
+        }
+        .board-scroll::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-2 sm:p-4">
+
+    <!-- Górny pasek: Tytuł, Ustawienia i Restart -->
+    <header class="w-full max-w-2xl flex flex-wrap items-center justify-between gap-2 bg-slate-800/90 border border-slate-700 p-2.5 sm:p-3 rounded-2xl shadow-lg">
+        <div class="flex items-center gap-2">
+            <span class="text-2xl">💣</span>
+            <div>
+                <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-none">SAPER DUO</h1>
+                <span class="text-[11px] text-slate-400 font-medium">2 Graczy • Hot-Seat</span>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <!-- Wybór rozmiaru planszy -->
+            <select id="boardSizeSelect" aria-label="Rozmiar planszy" class="bg-slate-900 text-slate-200 text-xs sm:text-sm font-semibold rounded-xl px-2.5 py-2 border border-slate-700 focus:outline-none focus:border-sky-500">
+                <option value="medium">Średnia (12×12)</option>
+                <option value="large" selected>Duża (16×16)</option>
+                <option value="giant">Gigant (20×20)</option>
+            </select>
+
+            <!-- Przycisk Dźwięku -->
+            <button id="soundToggleBtn" title="Włącz/Wyłącz dźwięk" class="p-2 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-200 transition active:scale-95">
+                <svg id="soundOnIcon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                </svg>
+                <svg id="soundOffIcon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-rose-400 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                </svg>
+            </button>
+
+            <!-- Przycisk Zasady -->
+            <button id="rulesToggleBtn" title="Zasady gry" class="p-2 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-200 transition active:scale-95">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </button>
+
+            <!-- Przycisk Restart -->
+            <button id="restartBtn" class="flex items-center gap-1.5 bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-bold px-3 py-2 rounded-xl shadow transition active:scale-95">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>Restart</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Zwĳana instrukcja zasad -->
+    <div id="rulesPanel" class="hidden w-full max-w-2xl mt-2 bg-slate-800/95 border border-slate-700 rounded-2xl p-3.5 text-xs sm:text-sm text-slate-300 shadow-lg">
+        <div class="flex justify-between items-center mb-1.5">
+            <h2 class="font-bold text-white uppercase tracking-wider text-xs">Zasady punktacji i gry</h2>
+            <button id="closeRulesBtn" class="text-slate-400 hover:text-white font-bold px-2">✕</button>
+        </div>
+        <ul class="space-y-1 list-disc list-inside text-slate-300">
+            <li>Gracze wykonują ruchy <strong>na zmianę</strong> na jednym ekranie.</li>
+            <li><span class="text-emerald-400 font-bold">+1 pkt</span> za każde odkryte bezpieczne pole (również przy kaskadzie pustych pól).</li>
+            <li><span class="text-sky-400 font-bold">+2 pkt</span> za rozbrojenie miny (postawienie flagi na minie). Błędna flaga na pustym polu to <span class="text-rose-400 font-bold">-2 pkt</span> i odkrycie pola.</li>
+            <li><span class="text-rose-400 font-bold">-5 pkt</span> za trafienie i detonację miny. Gra toczy się dalej do rozbrojenia/odkrycia planszy!</li>
+        </ul>
+    </div>
+
+    <!-- Panel wyników Graczy (Tablica Wyników) -->
+    <section class="w-full max-w-2xl grid grid-cols-2 gap-2 sm:gap-3 my-2">
+        <!-- Gracz 1 -->
+        <div id="player1Card" class="relative rounded-2xl p-3 border-2 transition-all duration-200 bg-slate-800 border-sky-500 shadow-lg shadow-sky-500/10">
+            <div class="flex items-center justify-between gap-1 mb-1">
+                <input id="p1NameInput" type="text" value="Gracz 1" maxlength="12" aria-label="Imię Gracza 1"
+                    class="bg-transparent font-bold text-sm sm:text-base text-white focus:bg-slate-900 focus:px-1.5 rounded outline-none w-full truncate">
+                <span id="p1TurnBadge" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-sky-500 text-slate-950 shrink-0">TURA</span>
+            </div>
+            <div class="flex items-baseline justify-between">
+                <span class="text-xs text-slate-400">Punkty:</span>
+                <span id="p1Score" class="text-2xl sm:text-3xl font-extrabold text-sky-400">0</span>
+            </div>
+        </div>
+
+        <!-- Gracz 2 -->
+        <div id="player2Card" class="relative rounded-2xl p-3 border-2 transition-all duration-200 bg-slate-800/60 border-slate-700 opacity-80">
+            <div class="flex items-center justify-between gap-1 mb-1">
+                <input id="p2NameInput" type="text" value="Gracz 2" maxlength="12" aria-label="Imię Gracza 2"
+                    class="bg-transparent font-bold text-sm sm:text-base text-white focus:bg-slate-900 focus:px-1.5 rounded outline-none w-full truncate">
+                <span id="p2TurnBadge" class="hidden text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 shrink-0">TURA</span>
+            </div>
+            <div class="flex items-baseline justify-between">
+                <span class="text-xs text-slate-400">Punkty:</span>
+                <span id="p2Score" class="text-2xl sm:text-3xl font-extrabold text-amber-400">0</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Kontener Planszy Gry -->
+    <main class="w-full max-w-2xl flex-1 flex flex-col items-center justify-center my-1 overflow-hidden">
+        <div class="w-full bg-slate-800/80 border border-slate-700 rounded-2xl p-2 sm:p-3 shadow-2xl flex flex-col items-center">
+            <!-- Licznik pozostałych min i pól -->
+            <div class="w-full flex justify-between items-center text-xs text-slate-400 mb-2 px-1">
+                <div class="flex items-center gap-1.5">
+                    <span>💣 Pozostałe miny:</span>
+                    <strong id="minesLeftCount" class="text-white text-sm">40</strong>
+                </div>
+                <div id="statusToast" class="text-xs font-semibold text-slate-300 truncate max-w-[55%] text-right">
+                    Ruch: Gracz 1
+                </div>
+            </div>
+
+            <!-- Siatka Sapera -->
+            <div class="w-full overflow-x-auto board-scroll flex justify-center">
+                <div id="gameBoard" class="grid gap-1 select-none" style="touch-action: manipulation;">
+                    <!-- Kafelki generowane dynamicznie przez JS -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Dolny panel sterowania dla smartfonów: Przełącznik trybu Odkryj / Flaga -->
+    <footer class="w-full max-w-2xl mt-2 space-y-3">
+        <div class="bg-slate-800/95 border border-slate-700 p-2 rounded-2xl shadow-lg flex items-center justify-between gap-2">
+            <button id="modeRevealBtn" class="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm transition bg-sky-600 text-white shadow-md">
+                <span class="text-lg">⛏️</span>
+                <span>Odkryj pole</span>
+            </button>
+            <button id="modeFlagBtn" class="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm transition bg-slate-900 text-slate-300 hover:bg-slate-700 border border-slate-700">
+                <span class="text-lg">🚩</span>
+                <span>Rozbrój minę (+2)</span>
+            </button>
+        </div>
+
+        <!-- Historia ostatnich 20 gier -->
+        <section id="historySection" class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3 sm:p-4 shadow-lg">
+            <div class="flex items-center justify-between mb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="text-base">📜</span>
+                    <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-200">Ostatnie wyniki (max 20)</h3>
+                </div>
+                <button id="clearHistoryBtn" class="text-[11px] text-slate-400 hover:text-rose-400 font-semibold px-2 py-1 rounded-lg hover:bg-slate-900/60 transition">
+                    Wyczyść historię
+                </button>
+            </div>
+            <div id="historyList" class="space-y-1.5 max-h-60 overflow-y-auto board-scroll pr-1 text-xs sm:text-sm">
+                <p class="text-slate-500 text-center py-3 text-xs">Brak zapisanych gier. Zagraj rundę, aby zapisać wynik!</p>
+            </div>
+        </section>
+    </footer>
+
+    <!-- Modal Podsumowania po zakończeniu gry -->
+    <div id="gameOverModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div id="gameOverModalContent" class="relative bg-slate-800 border border-slate-600 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl transform transition-all">
+            <!-- Przycisk zamknięcia (X) w prawym górnym rogu -->
+            <button id="closeModalXBtn" title="Zamknij okno i zobacz planszę" aria-label="Zamknij" class="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full bg-slate-700/80 hover:bg-slate-600 text-slate-300 hover:text-white font-bold transition active:scale-95">
+                ✕
+            </button>
+
+            <div id="winnerEmoji" class="text-5xl mb-3">🏆</div>
+            <h2 id="winnerTitle" class="text-2xl font-extrabold text-white mb-1">Wygrywa Gracz 1!</h2>
+            <p id="winnerSubtitle" class="text-sm text-slate-400 mb-5">Wszystkie miny zostały zlokalizowane.</p>
+
+            <div class="bg-slate-900/90 rounded-2xl p-4 mb-5 border border-slate-700 space-y-2">
+                <div class="flex justify-between items-center">
+                    <span id="finalP1Name" class="font-bold text-sky-400">Gracz 1</span>
+                    <span id="finalP1Score" class="text-xl font-extrabold text-white">0 pkt</span>
+                </div>
+                <div class="border-t border-slate-800"></div>
+                <div class="flex justify-between items-center">
+                    <span id="finalP2Name" class="font-bold text-amber-400">Gracz 2</span>
+                    <span id="finalP2Score" class="text-xl font-extrabold text-white">0 pkt</span>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <button id="modalNewGameBtn" class="w-full py-3.5 px-6 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold rounded-2xl text-base shadow-lg shadow-emerald-500/20 transition active:scale-95">
+                    Zagraj ponownie
+                </button>
+                <button id="modalCloseBtn" class="w-full py-2.5 px-6 bg-slate-700/80 hover:bg-slate-700 text-slate-200 font-semibold rounded-2xl text-sm transition active:scale-95">
+                    Zamknij i zobacz planszę
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Silnik dźwiękowy oparty na Web Audio API (bez zewnętrznych plików audio)
+         */
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            // Krótki dźwięk kliknięcia / odkrycia pojedynczego pola
+            playReveal() {
+                if (this.muted) return;
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(520, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(780, this.ctx.currentTime + 0.06);
+
+                gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.07);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.07);
+            }
+
+            // Seria rosnących dźwięków przy odkryciu większego obszaru (kaskada)
+            playCascade() {
+                if (this.muted) return;
+                this.init();
+                const notes = [440, 554.37, 659.25, 880];
+                notes.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    const startTime = this.ctx.currentTime + i * 0.045;
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, startTime);
+
+                    gain.gain.setValueAtTime(0.12, startTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.12);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(startTime);
+                    osc.stop(startTime + 0.12);
+                });
+            }
+
+            // Metaliczny dźwięk poprawnego rozbrojenia miny flagą
+            playDefuse() {
+                if (this.muted) return;
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(600, this.ctx.currentTime);
+                osc.frequency.setValueAtTime(900, this.ctx.currentTime + 0.06);
+
+                gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.16);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.16);
+            }
+
+            // Niski basowy wybuch z szumem przy trafieniu na minę
+            playExplosion() {
+                if (this.muted) return;
+                this.init();
+                const duration = 0.55;
+
+                // Generator białego szumu dla efektu eksplozji
+                const bufferSize = this.ctx.sampleRate * duration;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                // Filtr dolnoprzepustowy dla głębokiego basu
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(450, this.ctx.currentTime);
+                filter.frequency.exponentialRampToValueAtTime(40, this.ctx.currentTime + duration);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.45, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                noise.start();
+                noise.stop(this.ctx.currentTime + duration);
+            }
+
+            // Fanfara zwycięstwa na koniec gry
+            playWin() {
+                if (this.muted) return;
+                this.init();
+                const melody = [523.25, 659.25, 783.99, 1046.50];
+                melody.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    const t = this.ctx.currentTime + idx * 0.11;
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, t);
+
+                    gain.gain.setValueAtTime(0.18, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.35);
+                });
+            }
+        }
+
+        /**
+         * Główna logika gry Saper Duo (2 Graczy)
+         */
+        const sound = new SoundEngine();
+
+        const BOARD_CONFIGS = {
+            medium: { rows: 12, cols: 12, mines: 22 },
+            large:  { rows: 16, cols: 16, mines: 40 },
+            giant:  { rows: 20, cols: 20, mines: 65 }
+        };
+
+        let state = {
+            rows: 16,
+            cols: 16,
+            totalMines: 40,
+            minesRemaining: 40,
+            grid: [],
+            currentPlayer: 1, // 1 lub 2
+            scores: { 1: 0, 2: 0 },
+            inputMode: 'reveal', // 'reveal' lub 'flag'
+            firstMove: true,
+            gameOver: false
+        };
+
+        // Referencje DOM
+        const boardEl = document.getElementById('gameBoard');
+        const boardSizeSelect = document.getElementById('boardSizeSelect');
+        const restartBtn = document.getElementById('restartBtn');
+        const modalNewGameBtn = document.getElementById('modalNewGameBtn');
+        const modalCloseBtn = document.getElementById('modalCloseBtn');
+        const closeModalXBtn = document.getElementById('closeModalXBtn');
+        const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+        const historyListEl = document.getElementById('historyList');
+        const soundToggleBtn = document.getElementById('soundToggleBtn');
+        const rulesToggleBtn = document.getElementById('rulesToggleBtn');
+        const closeRulesBtn = document.getElementById('closeRulesBtn');
+        const rulesPanel = document.getElementById('rulesPanel');
+        const modeRevealBtn = document.getElementById('modeRevealBtn');
+        const modeFlagBtn = document.getElementById('modeFlagBtn');
+        const minesLeftCountEl = document.getElementById('minesLeftCount');
+        const statusToastEl = document.getElementById('statusToast');
+        const gameOverModal = document.getElementById('gameOverModal');
+
+        // Inicjalizacja lub restart gry
+        function initGame() {
+            const config = BOARD_CONFIGS[boardSizeSelect.value] || BOARD_CONFIGS.large;
+            state.rows = config.rows;
+            state.cols = config.cols;
+            state.totalMines = config.mines;
+            state.minesRemaining = config.mines;
+            state.currentPlayer = 1;
+            state.scores = { 1: 0, 2: 0 };
+            state.firstMove = true;
+            state.gameOver = false;
+            state.grid = [];
+
+            gameOverModal.classList.add('hidden');
+            gameOverModal.classList.remove('flex');
+
+            renderHistory();
+
+            // Tworzenie pustej struktury planszy
+            for (let r = 0; r < state.rows; r++) {
+                const row = [];
+                for (let c = 0; c < state.cols; c++) {
+                    row.push({
+                        r,
+                        c,
+                        isMine: false,
+                        isRevealed: false,
+                        isDefused: false,
+                        isExploded: false,
+                        neighborMines: 0
+                    });
+                }
+                state.grid.push(row);
+            }
+
+            renderBoard();
+            updateScoreboardUI();
+            updateStatus(`Zaczyna ${getPlayerName(1)}`);
+        }
+
+        // Rozmieszczenie min z gwarancją bezpiecznego pierwszego kliknięcia (oraz sąsiadów)
+        function placeMines(safeR, safeC) {
+            let placed = 0;
+            while (placed < state.totalMines) {
+                const r = Math.floor(Math.random() * state.rows);
+                const c = Math.floor(Math.random() * state.cols);
+
+                // Omijamy kliknięte pole oraz bezpośrednie sąsiedztwo przy pierwszym ruchu
+                if (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1) continue;
+                if (state.grid[r][c].isMine) continue;
+
+                state.grid[r][c].isMine = true;
+                placed++;
+            }
+
+            // Obliczenie liczby sąsiednich min dla każdego pola
+            for (let r = 0; r < state.rows; r++) {
+                for (let c = 0; c < state.cols; c++) {
+                    if (!state.grid[r][c].isMine) {
+                        state.grid[r][c].neighborMines = countNeighborMines(r, c);
+                    }
+                }
+            }
+        }
+
+        function countNeighborMines(r, c) {
+            let count = 0;
+            for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                    if (dr === 0 && dc === 0) continue;
+                    const nr = r + dr;
+                    const nc = c + dc;
+                    if (nr >= 0 && nr < state.rows && nc >= 0 && nc < state.cols) {
+                        if (state.grid[nr][nc].isMine) count++;
+                    }
+                }
+            }
+            return count;
+        }
+
+        // Renderowanie siatki HTML dopasowanej do ekranu smartfona
+        function renderBoard() {
+            boardEl.innerHTML = '';
+
+            // Dynamiczne dopasowanie rozmiaru kafelka w zależności od wielkości planszy
+            let cellSizeClass = 'w-7 h-7 sm:w-9 sm:h-9 text-sm sm:text-base';
+            if (state.cols === 12) {
+                cellSizeClass = 'w-7 h-7 sm:w-10 sm:h-10 text-sm sm:text-lg';
+            } else if (state.cols === 16) {
+                cellSizeClass = 'w-[21px] h-[21px] sm:w-8 sm:h-8 text-xs sm:text-base';
+            } else if (state.cols === 20) {
+                cellSizeClass = 'w-[22px] h-[22px] sm:w-7 sm:h-7 text-xs sm:text-sm';
+            }
+
+            boardEl.style.gridTemplateColumns = `repeat(${state.cols}, minmax(0, 1fr))`;
+
+            for (let r = 0; r < state.rows; r++) {
+                for (let c = 0; c < state.cols; c++) {
+                    const cellEl = document.createElement('div');
+                    cellEl.dataset.r = r;
+                    cellEl.dataset.c = c;
+                    cellEl.className = `cell cell-hidden ${cellSizeClass}`;
+
+                    // Obsługa kliknięcia (lewy przycisk / tapnięcie)
+                    cellEl.addEventListener('click', () => handleCellAction(r, c, state.inputMode));
+
+                    // Obsługa prawego przycisku myszy na PC jako szybkie flagowanie
+                    cellEl.addEventListener('contextmenu', (e) => {
+                        e.preventDefault();
+                        handleCellAction(r, c, 'flag');
+                    });
+
+                    // Obsługa długiego przytrzymania palcem na smartfonie jako szybkie flagowanie
+                    let pressTimer = null;
+                    cellEl.addEventListener('touchstart', () => {
+                        pressTimer = setTimeout(() => {
+                            pressTimer = null;
+                            handleCellAction(r, c, 'flag');
+                        }, 420);
+                    }, { passive: true });
+
+                    cellEl.addEventListener('touchend', () => {
+                        if (pressTimer) clearTimeout(pressTimer);
+                    });
+
+                    cellEl.addEventListener('touchmove', () => {
+                        if (pressTimer) clearTimeout(pressTimer);
+                    });
+
+                    boardEl.appendChild(cellEl);
+                }
+            }
+            minesLeftCountEl.textContent = state.minesRemaining;
+        }
+
+        // Aktualizacja pojedynczego kafelka w DOM
+        function updateCellDOM(r, c) {
+            const cell = state.grid[r][c];
+            const index = r * state.cols + c;
+            const cellEl = boardEl.children[index];
+            if (!cellEl) return;
+
+            cellEl.classList.remove('cell-hidden', 'cell-revealed', 'cell-mine-exploded', 'cell-mine-defused');
+
+            if (cell.isDefused) {
+                cellEl.classList.add('cell-mine-defused');
+                cellEl.innerHTML = '🚩';
+            } else if (cell.isExploded) {
+                cellEl.classList.add('cell-mine-exploded');
+                cellEl.innerHTML = '💥';
+            } else if (cell.isRevealed) {
+                cellEl.classList.add('cell-revealed');
+                if (cell.neighborMines > 0) {
+                    cellEl.textContent = cell.neighborMines;
+                    cellEl.classList.add(`num-${cell.neighborMines}`);
+                } else {
+                    cellEl.textContent = '';
+                }
+            } else {
+                cellEl.classList.add('cell-hidden');
+                cellEl.textContent = '';
+            }
+        }
+
+        // Wyświetlenie animowanej zmiany punktów nad klikniętym kafelkiem
+        function showFloatingPoints(r, c, points) {
+            const index = r * state.cols + c;
+            const cellEl = boardEl.children[index];
+            if (!cellEl) return;
+
+            const popup = document.createElement('span');
+            popup.className = 'score-popup';
+            if (points > 0) {
+                popup.textContent = `+${points}`;
+                popup.style.color = '#4ade80';
+            } else {
+                popup.textContent = `${points}`;
+                popup.style.color = '#f87171';
+            }
+            cellEl.appendChild(popup);
+            setTimeout(() => popup.remove(), 900);
+        }
+
+        // Główna akcja gracza na polu (odkrycie lub flagowanie)
+        function handleCellAction(r, c, actionType) {
+            if (state.gameOver) return;
+            const cell = state.grid[r][c];
+
+            // Ignorujemy pola już odkryte, rozbrojone lub wybuchnięte
+            if (cell.isRevealed || cell.isDefused || cell.isExploded) return;
+
+            // Pierwszy ruch zawsze odkrywa bezpieczny obszar
+            if (state.firstMove) {
+                placeMines(r, c);
+                state.firstMove = false;
+                actionType = 'reveal';
+            }
+
+            const player = state.currentPlayer;
+            const playerName = getPlayerName(player);
+
+            if (actionType === 'flag') {
+                // Próba rozbrojenia miny flagą
+                if (cell.isMine) {
+                    cell.isDefused = true;
+                    state.minesRemaining--;
+                    state.scores[player] += 2;
+                    sound.playDefuse();
+                    updateCellDOM(r, c);
+                    showFloatingPoints(r, c, +2);
+                    updateStatus(`${playerName} rozbroił minę! (+2 pkt)`);
+                } else {
+                    // Błędna flaga na pustym polu: kara -2 pkt i odkrycie pola
+                    state.scores[player] -= 2;
+                    sound.playExplosion();
+                    const revealedCount = revealCells(r, c);
+                    showFloatingPoints(r, c, -2);
+                    updateStatus(`${playerName}: pudło flagą! (-2 pkt)`);
+                }
+            } else {
+                // Odkrywanie pola
+                if (cell.isMine) {
+                    // Detonacja miny
+                    cell.isExploded = true;
+                    state.minesRemaining--;
+                    state.scores[player] -= 5;
+                    sound.playExplosion();
+                    updateCellDOM(r, c);
+                    showFloatingPoints(r, c, -5);
+                    updateStatus(`BOOM! ${playerName} trafił na minę (-5 pkt)`);
+                } else {
+                    // Bezpieczne odkrycie (pojedyncze lub kaskada)
+                    const revealedCount = revealCells(r, c);
+                    state.scores[player] += revealedCount;
+                    if (revealedCount > 1) {
+                        sound.playCascade();
+                    } else {
+                        sound.playReveal();
+                    }
+                    showFloatingPoints(r, c, +revealedCount);
+                    updateStatus(`${playerName} odkrył +${revealedCount} pkt`);
+                }
+            }
+
+            minesLeftCountEl.textContent = state.minesRemaining;
+
+            // Sprawdzenie czy gra dobiegła końca
+            if (checkGameEnd()) {
+                finishGame();
+                return;
+            }
+
+            // Zmiana tury na drugiego gracza
+            state.currentPlayer = state.currentPlayer === 1 ? 2 : 1;
+            updateScoreboardUI();
+        }
+
+        // Kaskadowe odkrywanie pól (algorytm BFS)
+        function revealCells(startR, startC) {
+            let count = 0;
+            const queue = [[startR, startC]];
+
+            while (queue.length > 0) {
+                const [r, c] = queue.shift();
+                const cell = state.grid[r][c];
+
+                if (cell.isRevealed || cell.isMine || cell.isDefused || cell.isExploded) continue;
+
+                cell.isRevealed = true;
+                count++;
+                updateCellDOM(r, c);
+
+                // Jeśli pole ma 0 min wokół, odkrywamy wszystkich sąsiadów
+                if (cell.neighborMines === 0) {
+                    for (let dr = -1; dr <= 1; dr++) {
+                        for (let dc = -1; dc <= 1; dc++) {
+                            if (dr === 0 && dc === 0) continue;
+                            const nr = r + dr;
+                            const nc = c + dc;
+                            if (nr >= 0 && nr < state.rows && nc >= 0 && nc < state.cols) {
+                                const neighbor = state.grid[nr][nc];
+                                if (!neighbor.isRevealed && !neighbor.isMine && !neighbor.isDefused) {
+                                    queue.push([nr, nc]);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return count;
+        }
+
+        // Sprawdzenie warunku końca gry (wszystkie bezpieczne pola odkryte LUB wszystkie miny zlokalizowane)
+        function checkGameEnd() {
+            let hiddenSafeCells = 0;
+            for (let r = 0; r < state.rows; r++) {
+                for (let c = 0; c < state.cols; c++) {
+                    const cell = state.grid[r][c];
+                    if (!cell.isMine && !cell.isRevealed) {
+                        hiddenSafeCells++;
+                    }
+                }
+            }
+            return hiddenSafeCells === 0 || state.minesRemaining === 0;
+        }
+
+        // Zakończenie rundy i wyświetlenie podsumowania
+        function finishGame() {
+            state.gameOver = true;
+
+            // Odsłonięcie pozostałych nierozbrojonych min jako flagi bonusowe
+            for (let r = 0; r < state.rows; r++) {
+                for (let c = 0; c < state.cols; c++) {
+                    const cell = state.grid[r][c];
+                    if (cell.isMine && !cell.isDefused && !cell.isExploded) {
+                        cell.isDefused = true;
+                        updateCellDOM(r, c);
+                    }
+                }
+            }
+            state.minesRemaining = 0;
+            minesLeftCountEl.textContent = '0';
+            updateScoreboardUI();
+            sound.playWin();
+
+            const p1Name = getPlayerName(1);
+            const p2Name = getPlayerName(2);
+            const s1 = state.scores[1];
+            const s2 = state.scores[2];
+
+            // Zapis wyniku do historii 20 ostatnich gier
+            saveGameToHistory(p1Name, s1, p2Name, s2);
+
+            document.getElementById('finalP1Name').textContent = p1Name;
+            document.getElementById('finalP1Score').textContent = `${s1} pkt`;
+            document.getElementById('finalP2Name').textContent = p2Name;
+            document.getElementById('finalP2Score').textContent = `${s2} pkt`;
+
+            const titleEl = document.getElementById('winnerTitle');
+            const emojiEl = document.getElementById('winnerEmoji');
+
+            if (s1 > s2) {
+                emojiEl.textContent = '🏆';
+                titleEl.textContent = `Wygrywa ${p1Name}!`;
+            } else if (s2 > s1) {
+                emojiEl.textContent = '🏆';
+                titleEl.textContent = `Wygrywa ${p2Name}!`;
+            } else {
+                emojiEl.textContent = '🤝';
+                titleEl.textContent = 'Remis!';
+            }
+
+            setTimeout(() => {
+                gameOverModal.classList.remove('hidden');
+                gameOverModal.classList.add('flex');
+            }, 600);
+        }
+
+        // Zarządzanie historią 20 ostatnich rozgrywek (localStorage)
+        const HISTORY_STORAGE_KEY = 'saper_duo_history_v1';
+
+        function getGameHistory() {
+            try {
+                const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveGameToHistory(p1Name, p1Score, p2Name, p2Score) {
+            const history = getGameHistory();
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+            const dateStr = now.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' });
+
+            const sizeLabels = { medium: '12×12', large: '16×16', giant: '20×20' };
+            const boardLabel = sizeLabels[boardSizeSelect.value] || `${state.rows}×${state.cols}`;
+
+            history.unshift({
+                p1Name,
+                p1Score,
+                p2Name,
+                p2Score,
+                board: boardLabel,
+                timestamp: `${dateStr} ${timeStr}`
+            });
+
+            // Zachowujemy maksymalnie 20 ostatnich gier
+            if (history.length > 20) {
+                history.length = 20;
+            }
+
+            try {
+                localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
+            } catch (e) {
+                console.warn('Nie udało się zapisać historii w localStorage:', e);
+            }
+
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const history = getGameHistory();
+            if (history.length === 0) {
+                historyListEl.innerHTML = '<p class="text-slate-500 text-center py-3 text-xs">Brak zapisanych gier. Zagraj rundę, aby zapisać wynik!</p>';
+                return;
+            }
+
+            historyListEl.innerHTML = history.map((item, idx) => {
+                const p1Won = item.p1Score > item.p2Score;
+                const p2Won = item.p2Score > item.p1Score;
+
+                const p1Class = p1Won ? 'text-sky-400 font-extrabold' : 'text-slate-300 font-semibold';
+                const p2Class = p2Won ? 'text-amber-400 font-extrabold' : 'text-slate-300 font-semibold';
+
+                return `
+                    <div class="flex items-center justify-between bg-slate-900/80 border border-slate-700/70 rounded-xl px-3 py-2 gap-2">
+                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                            <span class="text-[11px] font-bold text-slate-500 w-5 shrink-0">#${idx + 1}</span>
+                            <div class="truncate">
+                                <span class="${p1Class}">${escapeHtml(item.p1Name)}</span>
+                                <span class="font-extrabold text-white mx-1">${item.p1Score}</span>
+                                <span class="text-slate-500">:</span>
+                                <span class="font-extrabold text-white mx-1">${item.p2Score}</span>
+                                <span class="${p2Class}">${escapeHtml(item.p2Name)}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0 text-[11px] text-slate-400">
+                            <span class="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-700">${item.board}</span>
+                            <span class="hidden sm:inline">${item.timestamp}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function closeGameOverModal() {
+            gameOverModal.classList.add('hidden');
+            gameOverModal.classList.remove('flex');
+            updateStatus('Koniec gry – kliknij Restart, aby zagrać ponownie');
+        }
+
+        function getPlayerName(num) {
+            const input = document.getElementById(`p${num}NameInput`);
+            return input && input.value.trim() ? input.value.trim() : `Gracz ${num}`;
+        }
+
+        function updateStatus(text) {
+            statusToastEl.textContent = text;
+        }
+
+        // Aktualizacja karty aktywnego gracza i wyników
+        function updateScoreboardUI() {
+            document.getElementById('p1Score').textContent = state.scores[1];
+            document.getElementById('p2Score').textContent = state.scores[2];
+
+            const p1Card = document.getElementById('player1Card');
+            const p2Card = document.getElementById('player2Card');
+            const p1Badge = document.getElementById('p1TurnBadge');
+            const p2Badge = document.getElementById('p2TurnBadge');
+
+            if (state.currentPlayer === 1) {
+                p1Card.className = 'relative rounded-2xl p-3 border-2 transition-all duration-200 bg-slate-800 border-sky-500 shadow-lg shadow-sky-500/15 scale-[1.01]';
+                p1Badge.classList.remove('hidden');
+
+                p2Card.className = 'relative rounded-2xl p-3 border-2 transition-all duration-200 bg-slate-800/50 border-slate-700 opacity-75';
+                p2Badge.classList.add('hidden');
+            } else {
+                p2Card.className = 'relative rounded-2xl p-3 border-2 transition-all duration-200 bg-slate-800 border-amber-400 shadow-lg shadow-amber-400/15 scale-[1.01]';
+                p2Badge.classList.remove('hidden');
+
+                p1Card.className = 'relative rounded-2xl p-3 border-2 transition-all duration-200 bg-slate-800/50 border-slate-700 opacity-75';
+                p1Badge.classList.add('hidden');
+            }
+        }
+
+        // Przełącznik trybu kliknięcia na smartfonie (Odkryj vs Flaga)
+        function setInputMode(mode) {
+            state.inputMode = mode;
+            if (mode === 'reveal') {
+                modeRevealBtn.className = 'flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm transition bg-sky-600 text-white shadow-md';
+                modeFlagBtn.className = 'flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm transition bg-slate-900 text-slate-300 hover:bg-slate-700 border border-slate-700';
+            } else {
+                modeFlagBtn.className = 'flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm transition bg-emerald-600 text-white shadow-md';
+                modeRevealBtn.className = 'flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm transition bg-slate-900 text-slate-300 hover:bg-slate-700 border border-slate-700';
+            }
+        }
+
+        // Zdarzenia interfejsu
+        restartBtn.addEventListener('click', () => {
+            sound.playReveal();
+            initGame();
+        });
+
+        modalNewGameBtn.addEventListener('click', () => {
+            sound.playReveal();
+            initGame();
+        });
+
+        modalCloseBtn.addEventListener('click', closeGameOverModal);
+        closeModalXBtn.addEventListener('click', closeGameOverModal);
+
+        // Zamknięcie modala po kliknięciu w ciemne tło poza oknem
+        gameOverModal.addEventListener('click', (e) => {
+            if (e.target === gameOverModal) {
+                closeGameOverModal();
+            }
+        });
+
+        clearHistoryBtn.addEventListener('click', () => {
+            try {
+                localStorage.removeItem(HISTORY_STORAGE_KEY);
+            } catch (e) {}
+            renderHistory();
+        });
+
+        boardSizeSelect.addEventListener('change', () => {
+            initGame();
+        });
+
+        modeRevealBtn.addEventListener('click', () => setInputMode('reveal'));
+        modeFlagBtn.addEventListener('click', () => setInputMode('flag'));
+
+        soundToggleBtn.addEventListener('click', () => {
+            const isMuted = sound.toggleMute();
+            document.getElementById('soundOnIcon').classList.toggle('hidden', isMuted);
+            document.getElementById('soundOffIcon').classList.toggle('hidden', !isMuted);
+        });
+
+        rulesToggleBtn.addEventListener('click', () => {
+            rulesPanel.classList.toggle('hidden');
+        });
+
+        closeRulesBtn.addEventListener('click', () => {
+            rulesPanel.classList.add('hidden');
+        });
+
+        // Start gry po załadowaniu strony
+        window.addEventListener('DOMContentLoaded', initGame);
+    </script>
+</body>
+</html>
