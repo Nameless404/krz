@@ -1,0 +1,2013 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Puzzle Studio — Układanka z Własnego Zdjęcia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* ==========================================================================
+           PODSTAWOWE STYLE I BLOKADA DOMYŚLNYCH GESTÓW PRZEGLĄDARKI
+           ========================================================================== */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #13161c;
+            color: #f1f5f9;
+            touch-action: none; /* Zapobiega przewijaniu i powiększaniu całej strony na telefonie */
+        }
+
+        /* Tekstura maty do układania puzzli */
+        .puzzle-mat {
+            background-color: #181c24;
+            background-image: 
+                radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 0),
+                radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+            background-size: 24px 24px;
+            background-position: 0 0, 12px 12px;
+        }
+
+        /* Niestandardowy suwak */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            background: #334155;
+            height: 0.45rem;
+            border-radius: 999px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -5px;
+            background-color: #f59e0b;
+            height: 1.15rem;
+            width: 1.15rem;
+            border-radius: 999px;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        /* Animacja podglądu obrazka (Peeking) */
+        #peek-overlay {
+            transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        #peek-overlay.hidden-peek {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.92);
+        }
+
+        #peek-overlay.visible-peek {
+            opacity: 1;
+            pointer-events: auto;
+            transform: scale(1);
+        }
+
+        /* Subtelne pulsowanie miniaturki podpowiedzi */
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+            70% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+        }
+
+        .peek-thumb-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Pasek przewijania w panelu konfiguracyjnym */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="puzzle-mat flex flex-col">
+
+    <!-- ======================================================================
+         1. EKRAN KONFIGURACYJNY / PANEL ADMINISTRACYJNY (START GRY)
+         ====================================================================== -->
+    <div id="setup-screen" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md overflow-y-auto custom-scroll">
+        <div class="w-full max-w-3xl bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden my-auto">
+            
+            <!-- Nagłówek panelu -->
+            <div class="bg-gradient-to-r from-amber-500/15 via-slate-900 to-indigo-500/15 px-6 py-5 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shadow-inner">
+                        <!-- Ikona puzzla SVG -->
+                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">Puzzle Studio</h1>
+                        <p class="text-xs sm:text-sm text-slate-400">Wgraj własne zdjęcie z telefonu lub wybierz obraz z galerii</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <span class="hidden md:inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        Touch & Desktop Ready
+                    </span>
+                    <a href="index.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 border border-slate-700 text-xs sm:text-sm font-semibold transition-colors shadow-sm" title="Powrót do strony głównej">
+                        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                        </svg>
+                        <span>Strona główna</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Główna zawartość konfiguratora -->
+            <div class="p-5 sm:p-7 grid grid-cols-1 md:grid-cols-12 gap-6">
+                
+                <!-- Lewa kolumna: Wybór zdjęcia i podgląd -->
+                <div class="md:col-span-6 flex flex-col gap-4">
+                    <div class="flex items-center justify-between">
+                        <label class="text-sm font-bold text-slate-200 uppercase tracking-wider">1. Wybierz i wykadruj zdjęcie</label>
+                        <span id="image-dimensions-badge" class="text-xs text-slate-400 bg-slate-800 px-2.5 py-0.5 rounded-full">4:3 (Bez zniekształceń)</span>
+                    </div>
+
+                    <!-- Interaktywny kadrownik 4:3 z podglądem siatki cięcia -->
+                    <div class="flex flex-col gap-2">
+                        <div id="cropper-viewport" class="relative w-full aspect-[4/3] rounded-2xl bg-slate-950 border-2 border-amber-500/70 overflow-hidden cursor-grab active:cursor-grabbing shadow-inner">
+                            <canvas id="cropper-canvas" class="w-full h-full block"></canvas>
+                            
+                            <!-- Górna plakietka instrukcji kadrowania -->
+                            <div class="pointer-events-none absolute top-2.5 left-2.5 right-2.5 flex justify-between items-center">
+                                <span class="px-2.5 py-1 rounded-lg bg-slate-950/80 backdrop-blur-sm border border-slate-700/80 text-[11px] font-medium text-amber-300 shadow">
+                                    Przesuń i powiększ (2 palce / suwak)
+                                </span>
+                                <button id="reset-crop-btn" type="button" class="pointer-events-auto px-2.5 py-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-200 shadow transition-colors cursor-pointer">
+                                    Dopasuj kadr
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Suwak przybliżenia (Zoom) dla wygodnej regulacji -->
+                        <div class="flex items-center gap-3 bg-slate-950/60 px-3.5 py-2 rounded-xl border border-slate-800">
+                            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM13 10H7"/>
+                            </svg>
+                            <input id="crop-zoom-slider" type="range" min="1" max="3.5" step="0.01" value="1" class="w-full">
+                            <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/>
+                            </svg>
+                            <span id="crop-zoom-label" class="text-xs font-mono font-bold text-amber-400 w-11 text-right">100%</span>
+                        </div>
+                    </div>
+
+                    <!-- Przycisk wgrywania własnego pliku (wygodny na telefonie) -->
+                    <label for="photo-upload" class="w-full py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 border border-slate-700 text-slate-100 font-semibold text-sm flex items-center justify-center gap-2.5 cursor-pointer transition-all shadow-sm">
+                        <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        <span>Wgraj zdjęcie z urządzenia / aparatu</span>
+                        <input id="photo-upload" type="file" accept="image/*" class="hidden">
+                    </label>
+
+                    <!-- Wbudowane obrazki demonstracyjne (100% offline) -->
+                    <div>
+                        <p class="text-xs font-medium text-slate-400 mb-2">Lub wybierz gotowy obraz demonstracyjny:</p>
+                        <div id="preset-gallery" class="grid grid-cols-4 gap-2">
+                            <!-- Generowane dynamicznie w JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Prawa kolumna: Parametry cięcia i trudności -->
+                <div class="md:col-span-6 flex flex-col justify-between gap-5">
+                    <div class="space-y-5">
+                        <div>
+                            <label class="text-sm font-bold text-slate-200 uppercase tracking-wider block mb-3">2. Poziom trudności</label>
+                            
+                            <!-- Szybkie presety siatki -->
+                            <div class="grid grid-cols-2 gap-2.5 mb-4">
+                                <button type="button" data-grid="3" class="preset-diff-btn py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-left transition-all">
+                                    <div class="text-xs text-slate-400">Łatwy</div>
+                                    <div class="text-sm font-bold text-white">3 × 3 <span class="text-amber-400 font-normal">(9 szt.)</span></div>
+                                </button>
+                                <button type="button" data-grid="4" class="preset-diff-btn py-2.5 px-3 rounded-xl border-2 border-amber-500 bg-amber-500/10 text-left transition-all">
+                                    <div class="text-xs text-amber-300">Średni</div>
+                                    <div class="text-sm font-bold text-white">4 × 4 <span class="text-amber-400 font-normal">(16 szt.)</span></div>
+                                </button>
+                                <button type="button" data-grid="6" class="preset-diff-btn py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-left transition-all">
+                                    <div class="text-xs text-slate-400">Trudny</div>
+                                    <div class="text-sm font-bold text-white">6 × 6 <span class="text-amber-400 font-normal">(36 szt.)</span></div>
+                                </button>
+                                <button type="button" data-grid="8" class="preset-diff-btn py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-left transition-all">
+                                    <div class="text-xs text-slate-400">Ekspert</div>
+                                    <div class="text-sm font-bold text-white">8 × 8 <span class="text-amber-400 font-normal">(64 szt.)</span></div>
+                                </button>
+                            </div>
+
+                            <!-- Precyzyjny suwak liczby podziałów -->
+                            <div class="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="text-xs font-medium text-slate-300">Własny podział siatki:</span>
+                                    <span id="grid-count-label" class="text-sm font-extrabold text-amber-400">4 × 4 (16 elementów)</span>
+                                </div>
+                                <input id="grid-slider" type="range" min="2" max="10" value="4" class="w-full">
+                                <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                                    <span>2×2 (4)</span>
+                                    <span>5×5 (25)</span>
+                                    <span>10×10 (100)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Opcje dodatkowe -->
+                        <div class="space-y-3">
+                            <label class="text-sm font-bold text-slate-200 uppercase tracking-wider block">3. Ustawienia rozgrywki</label>
+                            
+                            <!-- Przełącznik losowego obrotu -->
+                            <label class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/80 cursor-pointer hover:bg-slate-800 transition-colors">
+                                <div class="pr-3">
+                                    <div class="text-sm font-semibold text-white">Losowy obrót elementów</div>
+                                    <div class="text-xs text-slate-400">Obracaj klocki dwoma palcami lub klawiszem R / kółkiem myszy</div>
+                                </div>
+                                <div class="relative inline-flex items-center">
+                                    <input id="toggle-rotation" type="checkbox" checked class="sr-only peer">
+                                    <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                                </div>
+                            </label>
+
+                            <!-- Przełącznik obrysu docelowego na stole -->
+                            <label class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/80 cursor-pointer hover:bg-slate-800 transition-colors">
+                                <div class="pr-3">
+                                    <div class="text-sm font-semibold text-white">Ramka pomocnicza na stole</div>
+                                    <div class="text-xs text-slate-400">Delikatny obrys wyznaczający docelowe pole układanki</div>
+                                </div>
+                                <div class="relative inline-flex items-center">
+                                    <input id="toggle-guide-frame" type="checkbox" checked class="sr-only peer">
+                                    <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Przycisk startu -->
+                    <button id="start-game-btn" type="button" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-[0.99] text-slate-950 font-extrabold text-base sm:text-lg shadow-xl shadow-amber-500/20 flex items-center justify-center gap-3 transition-all cursor-pointer">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <span>Rozsyp puzzle i zacznij układać</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         2. GÓRNY PASEK NARZĘDZIOWY PODCZAS GRY
+         ====================================================================== -->
+    <header id="game-header" class="relative z-20 flex items-center justify-between px-3 sm:px-5 py-2.5 bg-slate-900/90 border-b border-slate-800/90 backdrop-blur-md shadow-md">
+        <div class="flex items-center gap-2 sm:gap-3">
+            <a href="index.html" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 border border-slate-700 transition-colors flex items-center gap-1.5 text-xs sm:text-sm font-semibold" title="Powrót do strony głównej">
+                <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                </svg>
+                <span class="hidden md:inline">Strona główna</span>
+            </a>
+
+            <button id="back-to-menu-btn" type="button" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 border border-slate-700 transition-colors flex items-center gap-1.5 text-xs sm:text-sm font-semibold cursor-pointer" title="Powrót do ustawień">
+                <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                </svg>
+                <span class="hidden sm:inline">Nowe zdjęcie</span>
+            </button>
+
+            <!-- Licznik postępu i czasu -->
+            <div class="flex items-center gap-2 sm:gap-4 bg-slate-950/70 px-3 py-1.5 rounded-xl border border-slate-800">
+                <div class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span class="text-xs text-slate-400 hidden md:inline">Połączone:</span>
+                    <span id="progress-text" class="text-xs sm:text-sm font-bold text-white">0 / 16</span>
+                </div>
+                <div class="w-px h-4 bg-slate-800"></div>
+                <div class="flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span id="timer-text" class="text-xs sm:text-sm font-mono font-bold text-amber-300">00:00</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Prawa strona nagłówka: narzędzia stołu i dźwięk -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <!-- Przycisk uporządkowania luźnych elementów na brzegi ekranu -->
+            <button id="scatter-edges-btn" type="button" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 border border-slate-700 transition-colors text-xs font-semibold flex items-center gap-1.5 cursor-pointer" title="Rozsuń luźne klocki na boki">
+                <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                </svg>
+                <span class="hidden lg:inline">Rozsuń na boki</span>
+            </button>
+
+            <!-- Przycisk obrotu aktywnego klocka (wygodny przycisk pomocniczy) -->
+            <button id="rotate-selected-btn" type="button" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 border border-slate-700 transition-colors text-xs font-semibold flex items-center gap-1.5 cursor-pointer" title="Obróć ostatnio dotknięty element o 90° (klawisz R)">
+                <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span class="hidden md:inline">Obróć 90°</span>
+            </button>
+
+            <!-- Przycisk wyciszenia dźwięków -->
+            <button id="sound-toggle-btn" type="button" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 border border-slate-700 transition-colors cursor-pointer" title="Włącz / wyłącz dźwięki">
+                <svg id="sound-icon-on" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                </svg>
+                <svg id="sound-icon-off" class="w-4 h-4 text-rose-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- ======================================================================
+         3. GŁÓWNY OBSZAR ROBOCZY (STÓŁ DO UKŁADANIA PUZZLI)
+         ====================================================================== -->
+    <main id="board-container" class="relative flex-1 w-full h-full overflow-hidden">
+        <canvas id="puzzle-canvas" class="block w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+
+        <!-- Dyskretna wskazówka sterowania na dole ekranu -->
+        <div id="gesture-hint" class="pointer-events-none absolute bottom-3 left-3 sm:bottom-4 sm:left-4 z-10 max-w-[65%] sm:max-w-md bg-slate-900/75 backdrop-blur-sm border border-slate-800/80 px-3 py-1.5 rounded-xl text-[11px] sm:text-xs text-slate-300 shadow-lg">
+            <span class="text-amber-400 font-bold">Sterowanie:</span> Przeciągnij 1 palcem • Obróć 2 palcami (lub kółkiem myszy / R)
+        </div>
+
+        <!-- ==================================================================
+             4. MINIATURKA PODGLĄDU ORYGINAŁU (PRZYTRZYMAJ PALCEM / MYSZKĄ)
+             ================================================================== -->
+        <div id="peek-widget" class="absolute bottom-3 right-3 sm:bottom-5 sm:right-5 z-20 flex flex-col items-end gap-1.5">
+            <span class="px-2 py-0.5 rounded-md bg-slate-900/85 border border-slate-700/80 text-[10px] sm:text-xs font-semibold text-amber-300 shadow pointer-events-none">
+                Przytrzymaj podgląd
+            </span>
+            <button id="peek-thumb-btn" type="button" aria-label="Przytrzymaj, aby powiększyć podgląd obrazka"
+                class="peek-thumb-btn relative w-20 h-20 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-2 border-amber-500/80 bg-slate-900 shadow-2xl cursor-pointer transition-transform focus:outline-none"
+                style="animation: pulse-ring 3s infinite;">
+                <img id="peek-thumb-img" src="" alt="Miniatura wzoru" class="w-full h-full object-cover pointer-events-none">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent flex items-end justify-center pb-1.5 pointer-events-none">
+                    <svg class="w-4 h-4 text-white drop-shadow" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/>
+                    </svg>
+                </div>
+            </button>
+        </div>
+
+        <!-- Nakładka pełnoekranowego podglądu (aktywna tylko podczas przytrzymania miniaturki) -->
+        <div id="peek-overlay" class="hidden-peek fixed inset-0 z-30 bg-slate-950/80 backdrop-blur-md flex flex-col items-center justify-center p-4 sm:p-8">
+            <div class="relative max-w-full max-h-[82vh] rounded-3xl overflow-hidden border-2 border-amber-400/70 shadow-2xl bg-slate-900">
+                <img id="peek-full-img" src="" alt="Pełny podgląd wzoru" class="max-w-[90vw] max-h-[78vh] object-contain block">
+            </div>
+            <p class="mt-3 px-4 py-1.5 rounded-full bg-slate-900/90 border border-slate-700 text-xs sm:text-sm font-medium text-amber-300">
+                Puść palec lub przycisk myszy, aby wrócić do układania
+            </p>
+        </div>
+    </main>
+
+    <!-- ======================================================================
+         5. MODAL ZWYCIĘSTWA PO UŁOŻENIU CAŁEGO OBRAZKA
+         ====================================================================== -->
+    <div id="victory-modal" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-slate-900 border border-amber-500/40 rounded-3xl p-6 sm:p-8 text-center shadow-2xl transform transition-all">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-slate-950 shadow-lg shadow-amber-500/30">
+                <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+                </svg>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-1">Gratulacje!</h2>
+            <p class="text-sm text-slate-300 mb-5">Wszystkie elementy puzzli zostały idealnie dopasowane!</p>
+
+            <!-- Statystyki ukończenia -->
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-3">
+                    <div class="text-xs text-slate-400">Czas układania</div>
+                    <div id="victory-time" class="text-xl font-extrabold text-amber-400 font-mono mt-0.5">00:00</div>
+                </div>
+                <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-3">
+                    <div class="text-xs text-slate-400">Liczba elementów</div>
+                    <div id="victory-pieces" class="text-xl font-extrabold text-emerald-400 mt-0.5">16 szt.</div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button id="victory-replay-btn" type="button" class="flex-1 py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm border border-slate-700 transition-colors cursor-pointer">
+                    Rozsyp ponownie
+                </button>
+                <button id="victory-new-btn" type="button" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-sm shadow-lg transition-all cursor-pointer">
+                    Nowe zdjęcie
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         6. LOGIKA GRY, GENERATOR KSZTAŁTÓW PUZZLI, MULTI-TOUCH I WEB AUDIO
+         ====================================================================== -->
+    <script>
+        /**
+         * ====================================================================
+         * MODUŁ 1: SYNTEZATOR DŹWIĘKÓW (WEB AUDIO API - BEZ ZEWNĘTRZNYCH PLIKÓW)
+         * ====================================================================
+         */
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+                this.lastSlideTime = 0;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        this.ctx = new AudioContext();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            // Dźwięk podniesienia klocka (miękkie stuknięcie)
+            playPickup() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(160, now);
+                osc.frequency.exponentialRampToValueAtTime(280, now + 0.06);
+
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.07);
+            }
+
+            // Subtelne szuranie podczas przesuwania elementu po stole
+            playSlide() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                if (now - this.lastSlideTime < 0.09) return;
+                this.lastSlideTime = now;
+
+                const bufferSize = this.ctx.sampleRate * 0.045;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(750 + Math.random() * 250, now);
+                filter.Q.setValueAtTime(2.5, now);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.045, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                noise.start(now);
+            }
+
+            // Krótkie pyknięcie przy obrocie elementu o 90°
+            playRotate() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(340, now);
+                osc.frequency.exponentialRampToValueAtTime(520, now + 0.055);
+
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.06);
+            }
+
+            // Satysfakcjonujący "klik" połączenia dwóch pasujących elementów
+            playSnap() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+
+                // Pierwszy ton (niski impuls kartonu)
+                const osc1 = this.ctx.createOscillator();
+                const gain1 = this.ctx.createGain();
+                osc1.type = 'triangle';
+                osc1.frequency.setValueAtTime(240, now);
+                osc1.frequency.exponentialRampToValueAtTime(620, now + 0.09);
+                gain1.gain.setValueAtTime(0.22, now);
+                gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+                osc1.connect(gain1);
+                gain1.connect(this.ctx.destination);
+                osc1.start(now);
+                osc1.stop(now + 0.11);
+
+                // Drugi ton (dzwoneczek potwierdzający)
+                const osc2 = this.ctx.createOscillator();
+                const gain2 = this.ctx.createGain();
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(880, now + 0.03);
+                osc2.frequency.exponentialRampToValueAtTime(1174.66, now + 0.16);
+                gain2.gain.setValueAtTime(0.14, now + 0.03);
+                gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                osc2.connect(gain2);
+                gain2.connect(this.ctx.destination);
+                osc2.start(now + 0.03);
+                osc2.stop(now + 0.18);
+            }
+
+            // Fanfara zwycięstwa
+            playVictory() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                const now = this.ctx.currentTime;
+
+                notes.forEach((freq, idx) => {
+                    const start = now + idx * 0.11;
+                    const duration = idx === notes.length - 1 ? 0.65 : 0.25;
+
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, start);
+
+                    gain.gain.setValueAtTime(0.001, start);
+                    gain.gain.linearRampToValueAtTime(0.2, start + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start(start);
+                    osc.stop(start + duration);
+                });
+            }
+        }
+
+        /**
+         * ====================================================================
+         * MODUŁ 2: GENERATOR WBUDOWANYCH OBRAZÓW DEMONSTRACYJNYCH (OFFLINE)
+         * ====================================================================
+         */
+        function generateDemoImages() {
+            const demos = [];
+
+            // 1. Górski zachód słońca nad jeziorem
+            const c1 = document.createElement('canvas');
+            c1.width = 800; c1.height = 600;
+            const g1 = c1.getContext('2d');
+            const sky = g1.createLinearGradient(0, 0, 0, 380);
+            sky.addColorStop(0, '#1e1b4b');
+            sky.addColorStop(0.45, '#be185d');
+            sky.addColorStop(0.8, '#f97316');
+            sky.addColorStop(1, '#fde047');
+            g1.fillStyle = sky;
+            g1.fillRect(0, 0, 800, 380);
+
+            // Słońce
+            g1.fillStyle = '#fef08a';
+            g1.beginPath(); g1.arc(400, 310, 68, 0, Math.PI * 2); g1.fill();
+
+            // Góry w tle
+            g1.fillStyle = '#311042';
+            g1.beginPath();
+            g1.moveTo(0, 380); g1.lineTo(140, 190); g1.lineTo(290, 320);
+            g1.lineTo(460, 150); g1.lineTo(640, 300); g1.lineTo(800, 210);
+            g1.lineTo(800, 380); g1.closePath(); g1.fill();
+
+            // Góry na pierwszym planie
+            g1.fillStyle = '#180c2e';
+            g1.beginPath();
+            g1.moveTo(0, 380); g1.lineTo(90, 270); g1.lineTo(240, 380);
+            g1.lineTo(520, 250); g1.lineTo(720, 380); g1.lineTo(800, 340);
+            g1.lineTo(800, 380); g1.closePath(); g1.fill();
+
+            // Jezioro (odbicie)
+            const lake = g1.createLinearGradient(0, 380, 0, 600);
+            lake.addColorStop(0, '#9d174d');
+            lake.addColorStop(1, '#0f172a');
+            g1.fillStyle = lake;
+            g1.fillRect(0, 380, 800, 220);
+
+            // Refleksy na wodzie
+            g1.fillStyle = 'rgba(253, 224, 71, 0.35)';
+            for (let i = 0; i < 18; i++) {
+                const w = 130 - i * 6;
+                g1.fillRect(400 - w / 2 + Math.sin(i) * 12, 390 + i * 11, w, 4);
+            }
+            demos.push({ name: 'Zachód w górach', url: c1.toDataURL('image/jpeg', 0.92) });
+
+            // 2. Geometryczna mozaika w stylu Bauhaus
+            const c2 = document.createElement('canvas');
+            c2.width = 800; c2.height = 600;
+            const g2 = c2.getContext('2d');
+            g2.fillStyle = '#f8fafc';
+            g2.fillRect(0, 0, 800, 600);
+            const palette = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#0f172a'];
+            const cols = 8, rows = 6, cw = 100, ch = 100;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const idx = (r * 3 + c * 5) % palette.length;
+                    g2.fillStyle = palette[idx];
+                    g2.fillRect(c * cw, r * ch, cw, ch);
+                    g2.fillStyle = palette[(idx + 2) % palette.length];
+                    g2.beginPath();
+                    if ((r + c) % 3 === 0) {
+                        g2.arc(c * cw + 50, r * ch + 50, 36, 0, Math.PI * 2);
+                    } else if ((r + c) % 3 === 1) {
+                        g2.moveTo(c * cw + 15, r * ch + 85);
+                        g2.lineTo(c * cw + 50, r * ch + 15);
+                        g2.lineTo(c * cw + 85, r * ch + 85);
+                    } else {
+                        g2.rect(c * cw + 22, r * ch + 22, 56, 56);
+                    }
+                    g2.fill();
+                }
+            }
+            demos.push({ name: 'Mozaika Bauhaus', url: c2.toDataURL('image/jpeg', 0.92) });
+
+            // 3. Kosmiczna mgławica i planety
+            const c3 = document.createElement('canvas');
+            c3.width = 800; c3.height = 600;
+            const g3 = c3.getContext('2d');
+            g3.fillStyle = '#090d16';
+            g3.fillRect(0, 0, 800, 600);
+            // Gwiazdy
+            for (let i = 0; i < 180; i++) {
+                g3.fillStyle = i % 5 === 0 ? '#fde047' : '#ffffff';
+                g3.beginPath();
+                g3.arc((i * 193) % 800, (i * 137) % 600, (i % 3) + 0.8, 0, Math.PI * 2);
+                g3.fill();
+            }
+            // Planeta z pierścieniem
+            const pGrad = g3.createRadialGradient(340, 260, 20, 380, 300, 140);
+            pGrad.addColorStop(0, '#38bdf8');
+            pGrad.addColorStop(0.6, '#2563eb');
+            pGrad.addColorStop(1, '#1e1b4b');
+            g3.fillStyle = pGrad;
+            g3.beginPath(); g3.arc(380, 300, 125, 0, Math.PI * 2); g3.fill();
+
+            g3.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+            g3.lineWidth = 18;
+            g3.beginPath();
+            g3.ellipse(380, 300, 230, 52, -0.32, 0, Math.PI * 2);
+            g3.stroke();
+
+            // Księżyc
+            g3.fillStyle = '#f43f5e';
+            g3.beginPath(); g3.arc(620, 150, 44, 0, Math.PI * 2); g3.fill();
+            demos.push({ name: 'Kosmos i planeta', url: c3.toDataURL('image/jpeg', 0.92) });
+
+            // 4. Kolorowa rafa / akwarela
+            const c4 = document.createElement('canvas');
+            c4.width = 800; c4.height = 600;
+            const g4 = c4.getContext('2d');
+            const bg4 = g4.createLinearGradient(0, 0, 800, 600);
+            bg4.addColorStop(0, '#0d9488');
+            bg4.addColorStop(0.5, '#0284c7');
+            bg4.addColorStop(1, '#4f46e5');
+            g4.fillStyle = bg4;
+            g4.fillRect(0, 0, 800, 600);
+            const blobs = [
+                { x: 180, y: 180, r: 140, c: 'rgba(244, 63, 94, 0.65)' },
+                { x: 580, y: 210, r: 170, c: 'rgba(250, 204, 21, 0.6)' },
+                { x: 400, y: 430, r: 190, c: 'rgba(52, 211, 153, 0.65)' },
+                { x: 650, y: 470, r: 120, c: 'rgba(251, 146, 60, 0.75)' }
+            ];
+            blobs.forEach(b => {
+                g4.fillStyle = b.c;
+                g4.beginPath(); g4.arc(b.x, b.y, b.r, 0, Math.PI * 2); g4.fill();
+            });
+            demos.push({ name: 'Akwarela', url: c4.toDataURL('image/jpeg', 0.92) });
+
+            return demos;
+        }
+
+        /**
+         * ====================================================================
+         * MODUŁ 3: GŁÓWNY SILNIK GRY PUZZLE (CIĘCIE, FIZYKA, MULTI-TOUCH)
+         * ====================================================================
+         */
+        class PuzzleGame {
+            constructor() {
+                this.sound = new SoundEngine();
+                this.canvas = document.getElementById('puzzle-canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.boardContainer = document.getElementById('board-container');
+
+                // Stan konfiguracji
+                this.gridSize = 4; // Domyślnie 4x4 = 16
+                this.cols = 4;
+                this.rows = 4;
+                this.enableRotation = true;
+                this.showGuideFrame = true;
+                this.sourceImage = new Image();
+                this.rawImage = new Image();
+                this.currentImageUrl = '';
+
+                // Stan interaktywnego kadrownika (Cropper)
+                this.cropCanvas = document.getElementById('cropper-canvas');
+                this.cropCtx = this.cropCanvas.getContext('2d');
+                this.cropState = {
+                    scale: 1,
+                    minScale: 1,
+                    maxScale: 4,
+                    offsetX: 0,
+                    offsetY: 0,
+                    pointers: new Map(),
+                    lastPinchDist: 0,
+                    lastPanPos: { x: 0, y: 0 }
+                };
+
+                // Stan planszy i klocków
+                this.pieces = [];
+                this.groups = []; // Tablica grup połączonych elementów
+                this.boardRect = { x: 0, y: 0, width: 0, height: 0 };
+                this.pieceW = 0;
+                this.pieceH = 0;
+                this.tabSize = 0;
+
+                // Interakcje (mysz i multi-touch)
+                this.activePointers = new Map();
+                this.draggedGroup = null;
+                this.lastSelectedGroup = null;
+                this.dragOffset = { x: 0, y: 0 };
+                this.initialPinchAngle = 0;
+                this.initialGroupRotation = 0;
+                this.isRotatingTwoFingers = false;
+
+                // Statystyki i czas
+                this.startTime = 0;
+                this.timerInterval = null;
+                this.isSolved = false;
+                this.isPlaying = false;
+
+                // Animacja błysku przy połączeniu
+                this.snapFlashes = [];
+
+                this.initUI();
+                this.initCropper();
+                this.bindEvents();
+                this.resizeCanvas();
+                this.renderLoop();
+            }
+
+            /**
+             * ================================================================
+             * MODUŁ KADROWNIKA (WYCINANIE ZDJĘCIA BEZ ZNIEKSZTAŁCEŃ + SIATKA)
+             * ================================================================
+             */
+            initCropper() {
+                const viewport = document.getElementById('cropper-viewport');
+                const zoomSlider = document.getElementById('crop-zoom-slider');
+                const resetBtn = document.getElementById('reset-crop-btn');
+
+                const updateCropCanvasSize = () => {
+                    const rect = viewport.getBoundingClientRect();
+                    if (rect.width === 0 || rect.height === 0) return;
+                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    this.cropCanvas.width = rect.width * dpr;
+                    this.cropCanvas.height = rect.height * dpr;
+                    this.cropCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    this.cropViewW = rect.width;
+                    this.cropViewH = rect.height;
+                    if (this.rawImage.complete && this.rawImage.naturalWidth > 0) {
+                        this.recalculateCropBounds(false);
+                        this.drawCropper();
+                    }
+                };
+
+                updateCropCanvasSize();
+                window.addEventListener('resize', updateCropCanvasSize);
+
+                // Przesuwanie i powiększanie 2 palcami w kadrowniku
+                this.cropCanvas.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    this.cropCanvas.setPointerCapture(e.pointerId);
+                    this.cropState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+                    if (this.cropState.pointers.size === 1) {
+                        this.cropState.lastPanPos = { x: e.clientX, y: e.clientY };
+                    } else if (this.cropState.pointers.size === 2) {
+                        const pts = Array.from(this.cropState.pointers.values());
+                        this.cropState.lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                    }
+                });
+
+                this.cropCanvas.addEventListener('pointermove', (e) => {
+                    if (!this.cropState.pointers.has(e.pointerId)) return;
+                    this.cropState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+                    if (this.cropState.pointers.size === 1) {
+                        const dx = e.clientX - this.cropState.lastPanPos.x;
+                        const dy = e.clientY - this.cropState.lastPanPos.y;
+                        this.cropState.lastPanPos = { x: e.clientX, y: e.clientY };
+
+                        this.cropState.offsetX += dx;
+                        this.cropState.offsetY += dy;
+                        this.clampCropOffsets();
+                        this.drawCropper();
+                    } else if (this.cropState.pointers.size === 2) {
+                        const pts = Array.from(this.cropState.pointers.values());
+                        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                        if (this.cropState.lastPinchDist > 0) {
+                            const zoomRatio = dist / this.cropState.lastPinchDist;
+                            const rect = this.cropCanvas.getBoundingClientRect();
+                            const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
+                            const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+                            this.applyCropZoom(this.cropState.scale * zoomRatio, midX, midY);
+                        }
+                        this.cropState.lastPinchDist = dist;
+                    }
+                });
+
+                const endCropPointer = (e) => {
+                    this.cropState.pointers.delete(e.pointerId);
+                    if (this.cropState.pointers.size === 1) {
+                        const rem = Array.from(this.cropState.pointers.values())[0];
+                        this.cropState.lastPanPos = { x: rem.x, y: rem.y };
+                    }
+                };
+
+                this.cropCanvas.addEventListener('pointerup', endCropPointer);
+                this.cropCanvas.addEventListener('pointercancel', endCropPointer);
+
+                // Kółko myszy w kadrowniku
+                this.cropCanvas.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    const rect = this.cropCanvas.getBoundingClientRect();
+                    const mx = e.clientX - rect.left;
+                    const my = e.clientY - rect.top;
+                    const factor = e.deltaY < 0 ? 1.12 : 0.89;
+                    this.applyCropZoom(this.cropState.scale * factor, mx, my);
+                }, { passive: false });
+
+                // Suwak zoomu
+                zoomSlider.addEventListener('input', (e) => {
+                    const mult = parseFloat(e.target.value);
+                    const targetScale = this.cropState.minScale * mult;
+                    this.applyCropZoom(targetScale, this.cropViewW / 2, this.cropViewH / 2);
+                });
+
+                // Przycisk resetu kadru
+                resetBtn.addEventListener('click', () => {
+                    this.recalculateCropBounds(true);
+                    this.drawCropper();
+                });
+            }
+
+            recalculateCropBounds(resetToFit = true) {
+                if (!this.rawImage.naturalWidth || !this.cropViewW) return;
+                const imgW = this.rawImage.naturalWidth;
+                const imgH = this.rawImage.naturalHeight;
+
+                // Minimalna skala tak, aby zdjęcie zawsze całkowicie wypełniało ramkę 4:3 bez pustych pasków
+                const scaleX = this.cropViewW / imgW;
+                const scaleY = this.cropViewH / imgH;
+                this.cropState.minScale = Math.max(scaleX, scaleY);
+                this.cropState.maxScale = this.cropState.minScale * 3.5;
+
+                if (resetToFit || this.cropState.scale < this.cropState.minScale) {
+                    this.cropState.scale = this.cropState.minScale;
+                    this.cropState.offsetX = (this.cropViewW - imgW * this.cropState.scale) / 2;
+                    this.cropState.offsetY = (this.cropViewH - imgH * this.cropState.scale) / 2;
+                }
+
+                this.clampCropOffsets();
+                this.syncZoomSliderUI();
+            }
+
+            applyCropZoom(newScale, pivotX, pivotY) {
+                const clampedScale = Math.max(this.cropState.minScale, Math.min(this.cropState.maxScale, newScale));
+                const ratio = clampedScale / this.cropState.scale;
+
+                this.cropState.offsetX = pivotX - (pivotX - this.cropState.offsetX) * ratio;
+                this.cropState.offsetY = pivotY - (pivotY - this.cropState.offsetY) * ratio;
+                this.cropState.scale = clampedScale;
+
+                this.clampCropOffsets();
+                this.syncZoomSliderUI();
+                this.drawCropper();
+            }
+
+            clampCropOffsets() {
+                const drawnW = this.rawImage.naturalWidth * this.cropState.scale;
+                const drawnH = this.rawImage.naturalHeight * this.cropState.scale;
+
+                const minX = this.cropViewW - drawnW;
+                const minY = this.cropViewH - drawnH;
+
+                this.cropState.offsetX = Math.min(0, Math.max(minX, this.cropState.offsetX));
+                this.cropState.offsetY = Math.min(0, Math.max(minY, this.cropState.offsetY));
+            }
+
+            syncZoomSliderUI() {
+                const mult = this.cropState.scale / (this.cropState.minScale || 1);
+                document.getElementById('crop-zoom-slider').value = mult.toFixed(2);
+                document.getElementById('crop-zoom-label').textContent = `${Math.round(mult * 100)}%`;
+            }
+
+            /**
+             * Rysuje zdjęcie w kadrowniku oraz nakłada widoczną kratkę (siatkę) odpowiadającą wybranej liczbie puzzli.
+             */
+            drawCropper() {
+                if (!this.cropViewW || !this.cropViewH) return;
+                const ctx = this.cropCtx;
+                ctx.clearRect(0, 0, this.cropViewW, this.cropViewH);
+
+                if (this.rawImage.complete && this.rawImage.naturalWidth > 0) {
+                    const dw = this.rawImage.naturalWidth * this.cropState.scale;
+                    const dh = this.rawImage.naturalHeight * this.cropState.scale;
+                    ctx.drawImage(this.rawImage, this.cropState.offsetX, this.cropState.offsetY, dw, dh);
+                }
+
+                // Rysowanie siatki cięcia (kratki puzzli) na podglądzie
+                const cols = this.gridSize;
+                const rows = this.gridSize;
+                const cellW = this.cropViewW / cols;
+                const cellH = this.cropViewH / rows;
+
+                ctx.save();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([4, 4]);
+
+                for (let c = 1; c < cols; c++) {
+                    const x = Math.round(c * cellW) + 0.5;
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, this.cropViewH);
+                    ctx.stroke();
+                }
+
+                for (let r = 1; r < rows; r++) {
+                    const y = Math.round(r * cellH) + 0.5;
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(this.cropViewW, y);
+                    ctx.stroke();
+                }
+
+                // Zewnętrzna ramka kadru
+                ctx.setLineDash([]);
+                ctx.strokeStyle = 'rgba(245, 158, 11, 0.65)';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(1, 1, this.cropViewW - 2, this.cropViewH - 2);
+                ctx.restore();
+            }
+
+            /**
+             * Wygenerowanie finalnego, przyciętego bez zniekształceń obrazu 4:3 (1200x900 px)
+             * dokładnie z obszaru widocznego w ramce kadrownika.
+             */
+            exportCroppedImage() {
+                const outCanvas = document.createElement('canvas');
+                outCanvas.width = 1200;
+                outCanvas.height = 900;
+                const oCtx = outCanvas.getContext('2d');
+
+                // Przeliczamy widoczny prostokąt z kadrownika na współrzędne oryginalnego pliku zdjęcia
+                const srcX = -this.cropState.offsetX / this.cropState.scale;
+                const srcY = -this.cropState.offsetY / this.cropState.scale;
+                const srcW = this.cropViewW / this.cropState.scale;
+                const srcH = this.cropViewH / this.cropState.scale;
+
+                oCtx.drawImage(
+                    this.rawImage,
+                    srcX, srcY, srcW, srcH,
+                    0, 0, outCanvas.width, outCanvas.height
+                );
+
+                return outCanvas.toDataURL('image/jpeg', 0.94);
+            }
+
+            loadImageFromUrl(url) {
+                this.rawImage = new Image();
+                this.rawImage.onload = () => {
+                    const badge = document.getElementById('image-dimensions-badge');
+                    badge.textContent = `Oryginał: ${this.rawImage.naturalWidth}×${this.rawImage.naturalHeight} px`;
+                    this.recalculateCropBounds(true);
+                    this.drawCropper();
+                };
+                this.rawImage.src = url;
+            }
+
+            bindEvents() {
+                // Wgrywanie własnego zdjęcia z pliku
+                const uploadInput = document.getElementById('photo-upload');
+                uploadInput.addEventListener('change', (e) => {
+                    const file = e.target.files && e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        document.querySelectorAll('#preset-gallery button').forEach(b => b.classList.remove('border-amber-500'));
+                        this.loadImageFromUrl(ev.target.result);
+                    };
+                    reader.readAsDataURL(file);
+                });
+
+                // Presety trudności
+                document.querySelectorAll('.preset-diff-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const val = parseInt(btn.dataset.grid, 10);
+                        document.getElementById('grid-slider').value = val;
+                        this.updateGridSelection(val);
+                    });
+                });
+
+                // Suwak podziału siatki
+                const slider = document.getElementById('grid-slider');
+                slider.addEventListener('input', (e) => {
+                    this.updateGridSelection(parseInt(e.target.value, 10));
+                });
+
+                // Przełączniki opcji
+                document.getElementById('toggle-rotation').addEventListener('change', (e) => {
+                    this.enableRotation = e.target.checked;
+                });
+                document.getElementById('toggle-guide-frame').addEventListener('change', (e) => {
+                    this.showGuideFrame = e.target.checked;
+                });
+
+                // Start gry
+                document.getElementById('start-game-btn').addEventListener('click', () => {
+                    this.sound.init();
+                    this.startNewGame();
+                });
+
+                // Przyciski w górnym pasku gry
+                document.getElementById('back-to-menu-btn').addEventListener('click', () => {
+                    this.stopTimer();
+                    this.isPlaying = false;
+                    document.getElementById('setup-screen').classList.remove('hidden');
+                });
+
+                document.getElementById('sound-toggle-btn').addEventListener('click', () => {
+                    const muted = this.sound.toggleMute();
+                    document.getElementById('sound-icon-on').classList.toggle('hidden', muted);
+                    document.getElementById('sound-icon-off').classList.toggle('hidden', !muted);
+                });
+
+                document.getElementById('rotate-selected-btn').addEventListener('click', () => {
+                    const target = this.draggedGroup || this.lastSelectedGroup;
+                    if (target) {
+                        this.rotateGroupBy90(target, 1);
+                    }
+                });
+
+                document.getElementById('scatter-edges-btn').addEventListener('click', () => {
+                    this.scatterLooseGroupsToEdges();
+                });
+
+                // Modal zwycięstwa
+                document.getElementById('victory-replay-btn').addEventListener('click', () => {
+                    document.getElementById('victory-modal').classList.add('hidden');
+                    this.startNewGame();
+                });
+
+                document.getElementById('victory-new-btn').addEventListener('click', () => {
+                    document.getElementById('victory-modal').classList.add('hidden');
+                    document.getElementById('setup-screen').classList.remove('hidden');
+                });
+
+                // ============================================================
+                // PODGLĄD MINIATURKI (PEEKING) - PRZYTRZYMAJ PALCEM LUB MYSZKĄ
+                // ============================================================
+                const peekBtn = document.getElementById('peek-thumb-btn');
+                const peekOverlay = document.getElementById('peek-overlay');
+
+                const showPeek = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    peekOverlay.classList.remove('hidden-peek');
+                    peekOverlay.classList.add('visible-peek');
+                };
+
+                const hidePeek = () => {
+                    peekOverlay.classList.remove('visible-peek');
+                    peekOverlay.classList.add('hidden-peek');
+                };
+
+                peekBtn.addEventListener('pointerdown', showPeek);
+                window.addEventListener('pointerup', hidePeek);
+                window.addEventListener('pointercancel', hidePeek);
+
+                // ============================================================
+                // OBSŁUGA ZDARZEŃ POINTER (DOTYK 1 I 2 PALCE + MYSZ) NA PLANSZY
+                // ============================================================
+                this.canvas.addEventListener('pointerdown', (e) => this.onPointerDown(e));
+                window.addEventListener('pointermove', (e) => this.onPointerMove(e));
+                window.addEventListener('pointerup', (e) => this.onPointerUp(e));
+                window.addEventListener('pointercancel', (e) => this.onPointerUp(e));
+
+                // Obrót kółkiem myszy nad złapanym lub wskazanym elementem
+                this.canvas.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    if (!this.isPlaying || this.isSolved) return;
+                    const rect = this.canvas.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    const target = this.draggedGroup || this.findGroupAt(x, y);
+                    if (target) {
+                        const dir = e.deltaY > 0 ? 1 : -1;
+                        this.rotateGroupBy90(target, dir);
+                    }
+                }, { passive: false });
+
+                // Prawy przycisk myszy obraca element o 90°
+                this.canvas.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    if (!this.isPlaying || this.isSolved) return;
+                    const rect = this.canvas.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    const target = this.draggedGroup || this.findGroupAt(x, y);
+                    if (target) {
+                        this.rotateGroupBy90(target, 1);
+                    }
+                });
+
+                // Klawisz R na klawiaturze obraca aktywny element
+                window.addEventListener('keydown', (e) => {
+                    if ((e.key === 'r' || e.key === 'R') && this.isPlaying && !this.isSolved) {
+                        const target = this.draggedGroup || this.lastSelectedGroup;
+                        if (target) {
+                            this.rotateGroupBy90(target, 1);
+                        }
+                    }
+                });
+
+                // Responsywne dopasowanie rozmiaru Canvasa
+                window.addEventListener('resize', () => this.resizeCanvas());
+            }
+
+            updateGridSelection(size) {
+                this.gridSize = size;
+                document.querySelectorAll('.preset-diff-btn').forEach(btn => {
+                    const btnVal = parseInt(btn.dataset.grid, 10);
+                    if (btnVal === size) {
+                        btn.className = 'preset-diff-btn py-2.5 px-3 rounded-xl border-2 border-amber-500 bg-amber-500/10 text-left transition-all';
+                    } else {
+                        btn.className = 'preset-diff-btn py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-left transition-all';
+                    }
+                });
+                document.getElementById('grid-count-label').textContent = `${size} × ${size} (${size * size} elementów)`;
+                this.drawCropper(); // Odśwież siatkę podziału na podglądzie zdjęcia
+            }
+
+            resizeCanvas() {
+                const rect = this.boardContainer.getBoundingClientRect();
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                this.canvas.width = rect.width * dpr;
+                this.canvas.height = rect.height * dpr;
+                this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                this.viewW = rect.width;
+                this.viewH = rect.height;
+            }
+
+            /**
+             * Rozpoczyna nową rozgrywkę: pobiera wykadrowany wycinek 4:3 z podglądu,
+             * wycina puzzle z wypustkami (krzywe Beziera) i rozsypuje je na stole.
+             */
+            startNewGame() {
+                if (!this.rawImage.complete || this.rawImage.naturalWidth === 0) return;
+
+                // Wypalamy dokładnie ten kadr, który użytkownik ustawił w ramce
+                const croppedDataUrl = this.exportCroppedImage();
+                document.getElementById('peek-thumb-img').src = croppedDataUrl;
+                document.getElementById('peek-full-img').src = croppedDataUrl;
+
+                this.sourceImage = new Image();
+                this.sourceImage.onload = () => {
+                    this.initializeBoardFromSource();
+                };
+                this.sourceImage.src = croppedDataUrl;
+            }
+
+            initializeBoardFromSource() {
+                document.getElementById('setup-screen').classList.add('hidden');
+                document.getElementById('victory-modal').classList.add('hidden');
+                this.resizeCanvas();
+
+                const imgW = this.sourceImage.naturalWidth;
+                const imgH = this.sourceImage.naturalHeight;
+                const imgAspect = imgW / imgH;
+
+                // Dopasowujemy docelową układankę do około 56% powierzchni ekranu,
+                // aby wokół zostało dużo wygodnego miejsca na rozsypane klocki
+                const maxBoardW = this.viewW * 0.68;
+                const maxBoardH = this.viewH * 0.62;
+
+                let boardW, boardH;
+                if (maxBoardW / maxBoardH > imgAspect) {
+                    boardH = maxBoardH;
+                    boardW = boardH * imgAspect;
+                } else {
+                    boardW = maxBoardW;
+                    boardH = boardW / imgAspect;
+                }
+
+                // Dopasowanie siatki (zachowujemy proporcje przy prostokątnych zdjęciach)
+                this.cols = this.gridSize;
+                this.rows = this.gridSize;
+
+                this.pieceW = boardW / this.cols;
+                this.pieceH = boardH / this.rows;
+                this.tabSize = Math.min(this.pieceW, this.pieceH) * 0.24;
+
+                this.boardRect = {
+                    x: (this.viewW - boardW) / 2,
+                    y: (this.viewH - boardH) / 2 - 10,
+                    width: boardW,
+                    height: boardH
+                };
+
+                // Generowanie macierzy wypustek (1 = wypustka na zewnątrz, -1 = wcięcie, 0 = płaska krawędź)
+                const hTabs = Array.from({ length: this.rows + 1 }, () => Array(this.cols).fill(0));
+                const vTabs = Array.from({ length: this.rows }, () => Array(this.cols + 1).fill(0));
+
+                for (let r = 1; r < this.rows; r++) {
+                    for (let c = 0; c < this.cols; c++) {
+                        hTabs[r][c] = Math.random() > 0.5 ? 1 : -1;
+                    }
+                }
+                for (let r = 0; r < this.rows; r++) {
+                    for (let c = 1; c < this.cols; c++) {
+                        vTabs[r][c] = Math.random() > 0.5 ? 1 : -1;
+                    }
+                }
+
+                // Przygotowanie przeskalowanego obrazu źródłowego w pamięci dla ostrego wycinania
+                const scaledCanvas = document.createElement('canvas');
+                const scaleFactor = 2; // Wyższa rozdzielczość dla ostrych krawędzi
+                scaledCanvas.width = boardW * scaleFactor;
+                scaledCanvas.height = boardH * scaleFactor;
+                const sCtx = scaledCanvas.getContext('2d');
+                sCtx.drawImage(this.sourceImage, 0, 0, scaledCanvas.width, scaledCanvas.height);
+
+                this.pieces = [];
+                this.groups = [];
+                this.snapFlashes = [];
+
+                // Tworzenie każdego pojedynczego elementu puzzli jako osobnej tekstury Canvas
+                for (let r = 0; r < this.rows; r++) {
+                    for (let c = 0; c < this.cols; c++) {
+                        const edges = {
+                            top: -hTabs[r][c],
+                            right: vTabs[r][c + 1],
+                            bottom: hTabs[r + 1][c],
+                            left: -vTabs[r][c]
+                        };
+
+                        const pieceCanvas = this.renderPieceSprite(
+                            scaledCanvas, scaleFactor, c, r, edges
+                        );
+
+                        const piece = {
+                            id: r * this.cols + c,
+                            col: c,
+                            row: r,
+                            edges,
+                            sprite: pieceCanvas,
+                            // Pozycja docelowa (środek klocka na planszy)
+                            targetX: this.boardRect.x + (c + 0.5) * this.pieceW,
+                            targetY: this.boardRect.y + (r + 0.5) * this.pieceH,
+                            // Aktualna pozycja środka klocka
+                            x: 0,
+                            y: 0,
+                            group: null
+                        };
+
+                        this.pieces.push(piece);
+                    }
+                }
+
+                // Tworzymy grupy (na starcie każdy klocek jest osobną 1-elementową grupą)
+                // i rozsypujemy je po całym stole obrazkiem do góry
+                const marginX = Math.max(this.pieceW * 0.7, 45);
+                const marginY = Math.max(this.pieceH * 0.7, 45);
+                const rotations = [0, 90, 180, 270];
+
+                this.pieces.forEach(piece => {
+                    const randX = marginX + Math.random() * Math.max(20, this.viewW - marginX * 2);
+                    const randY = marginY + Math.random() * Math.max(20, this.viewH - marginY * 2 - 40);
+                    const randRot = this.enableRotation
+                        ? rotations[Math.floor(Math.random() * rotations.length)]
+                        : 0;
+
+                    piece.x = randX;
+                    piece.y = randY;
+
+                    const group = {
+                        pieces: [piece],
+                        rotation: randRot, // Kąt w stopniach
+                        lockedToBoard: false
+                    };
+                    piece.group = group;
+                    this.groups.push(group);
+                });
+
+                // Losowa kolejność warstw
+                this.groups.sort(() => Math.random() - 0.5);
+                this.lastSelectedGroup = this.groups[this.groups.length - 1] || null;
+
+                this.isSolved = false;
+                this.isPlaying = true;
+                this.updateProgressUI();
+                this.startTimer();
+            }
+
+            /**
+             * Wycina pojedynczy klocek z obrazka z uwzględnieniem klasycznych wypustek
+             * oraz dodaje subtelny efekt ścięcia krawędzi 3D.
+             */
+            renderPieceSprite(scaledImg, scale, col, row, edges) {
+                const pw = this.pieceW * scale;
+                const ph = this.pieceH * scale;
+                const pad = this.tabSize * 1.45 * scale;
+
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.ceil(pw + pad * 2);
+                canvas.height = Math.ceil(ph + pad * 2);
+                const ctx = canvas.getContext('2d');
+
+                ctx.save();
+                ctx.translate(pad, pad);
+
+                // Rysujemy ścieżkę pojedynczego puzzla
+                this.tracePiecePath(ctx, pw, ph, edges);
+
+                // Przycinamy obraz do kształtu puzzla
+                ctx.save();
+                ctx.clip();
+                ctx.drawImage(
+                    scaledImg,
+                    -col * pw,
+                    -row * ph
+                );
+
+                // Subtelne rozjaśnienie górnej krawędzi (efekt grubości kartonu)
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+                ctx.lineWidth = 2.5 * scale;
+                ctx.stroke();
+                ctx.restore();
+
+                // Ciemniejszy obrys krawędzi dla wyraźnego odcięcia na stole
+                ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
+                ctx.lineWidth = 1.4 * scale;
+                ctx.stroke();
+
+                ctx.restore();
+                return canvas;
+            }
+
+            /**
+             * Rysuje zamkniętą ścieżkę puzzla (4 boki z krzywymi Beziera dla wypustek/wcięć).
+             */
+            tracePiecePath(ctx, w, h, edges) {
+                const tabW = Math.min(w, h) * 0.22;
+                const tabH = Math.min(w, h) * 0.22;
+
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+
+                // Górna krawędź (od lewej do prawej)
+                this.drawEdge(ctx, 0, 0, w, 0, edges.top, tabW, tabH);
+                // Prawa krawędź (z góry na dół)
+                this.drawEdge(ctx, w, 0, w, h, edges.right, tabW, tabH);
+                // Dolna krawędź (od prawej do lewej)
+                this.drawEdge(ctx, w, h, 0, h, edges.bottom, tabW, tabH);
+                // Lewa krawędź (z dołu do góry)
+                this.drawEdge(ctx, 0, h, 0, 0, edges.left, tabW, tabH);
+
+                ctx.closePath();
+            }
+
+            /**
+             * Rysuje pojedynczą krawędź z wypustką (type = 1), wcięciem (type = -1) lub prostą (type = 0).
+             */
+            drawEdge(ctx, x1, y1, x2, y2, type, tabW, tabH) {
+                if (type === 0) {
+                    ctx.lineTo(x2, y2);
+                    return;
+                }
+
+                const dx = x2 - x1;
+                const dy = y2 - y1;
+                const len = Math.hypot(dx, dy);
+                const ux = dx / len;
+                const uy = dy / len;
+
+                // Wektor normalny skierowany na zewnątrz klocka (dla zgodnego kierunku wskazówek zegara)
+                const nx = uy * type;
+                const ny = -ux * type;
+
+                const p1x = x1 + ux * (len * 0.36);
+                const p1y = y1 + uy * (len * 0.36);
+
+                const p2x = x1 + ux * (len * 0.64);
+                const p2y = y1 + uy * (len * 0.64);
+
+                const midX = x1 + ux * (len * 0.5);
+                const midY = y1 + uy * (len * 0.5);
+
+                ctx.lineTo(p1x, p1y);
+
+                // Lewa strona szyjki i główki wypustki
+                ctx.bezierCurveTo(
+                    p1x + ux * (tabW * 0.15) - nx * (tabH * 0.12),
+                    p1y + uy * (tabW * 0.15) - ny * (tabH * 0.12),
+                    midX - ux * (tabW * 0.62) + nx * (tabH * 0.95),
+                    midY - uy * (tabW * 0.62) + ny * (tabH * 0.95),
+                    midX + nx * tabH,
+                    midY + ny * tabH
+                );
+
+                // Prawa strona główki i szyjki wypustki
+                ctx.bezierCurveTo(
+                    midX + ux * (tabW * 0.62) + nx * (tabH * 0.95),
+                    midY + uy * (tabW * 0.62) + ny * (tabH * 0.95),
+                    p2x - ux * (tabW * 0.15) - nx * (tabH * 0.12),
+                    p2y - uy * (tabW * 0.15) - ny * (tabH * 0.12),
+                    p2x,
+                    p2y
+                );
+
+                ctx.lineTo(x2, y2);
+            }
+
+            /**
+             * ================================================================
+             * OBSŁUGA DOTYKU (1 I 2 PALCE) ORAZ MYSZY
+             * ================================================================
+             */
+            onPointerDown(e) {
+                if (!this.isPlaying || this.isSolved) return;
+                this.sound.init();
+
+                const rect = this.canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+
+                this.activePointers.set(e.pointerId, { x, y });
+
+                // Jeśli pojawił się drugi palec podczas trzymania klocka -> przechodzimy w tryb obrotu 2 palcami
+                if (this.activePointers.size === 2 && this.draggedGroup) {
+                    const pts = Array.from(this.activePointers.values());
+                    this.initialPinchAngle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x) * (180 / Math.PI);
+                    this.initialGroupRotation = this.draggedGroup.rotation;
+                    this.isRotatingTwoFingers = true;
+                    return;
+                }
+
+                // Pierwszy palec / lewy przycisk myszy
+                if (this.activePointers.size === 1) {
+                    const hitGroup = this.findGroupAt(x, y);
+                    if (hitGroup) {
+                        this.draggedGroup = hitGroup;
+                        this.lastSelectedGroup = hitGroup;
+                        this.isRotatingTwoFingers = false;
+
+                        // Przenosimy grupę na sam wierzch stosu
+                        this.bringGroupToFront(hitGroup);
+
+                        // Zapisujemy przesunięcie względem pierwszego klocka w grupie
+                        const anchor = hitGroup.pieces[0];
+                        this.dragOffset = {
+                            x: x - anchor.x,
+                            y: y - anchor.y
+                        };
+
+                        this.sound.playPickup();
+                    }
+                }
+            }
+
+            onPointerMove(e) {
+                if (!this.activePointers.has(e.pointerId)) return;
+
+                const rect = this.canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                this.activePointers.set(e.pointerId, { x, y });
+
+                if (!this.draggedGroup || !this.isPlaying || this.isSolved) return;
+
+                // Tryb obrotu dwoma palcami (gest rotacji multi-touch)
+                if (this.activePointers.size >= 2 && this.isRotatingTwoFingers) {
+                    const pts = Array.from(this.activePointers.values());
+                    const currentAngle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x) * (180 / Math.PI);
+                    const deltaAngle = currentAngle - this.initialPinchAngle;
+
+                    const newRotation = this.initialGroupRotation + deltaAngle;
+                    const rotDiff = newRotation - this.draggedGroup.rotation;
+
+                    // Środek obrotu między dwoma palcami
+                    const pivotX = (pts[0].x + pts[1].x) / 2;
+                    const pivotY = (pts[0].y + pts[1].y) / 2;
+
+                    this.rotateGroupAroundPoint(this.draggedGroup, rotDiff, pivotX, pivotY);
+                    return;
+                }
+
+                // Tryb przesuwania jednym palcem / myszką
+                const anchor = this.draggedGroup.pieces[0];
+                let newAnchorX = x - this.dragOffset.x;
+                let newAnchorY = y - this.dragOffset.y;
+
+                // Ograniczenie, żeby klocek nie uciekł całkowicie poza ekran
+                newAnchorX = Math.max(15, Math.min(this.viewW - 15, newAnchorX));
+                newAnchorY = Math.max(15, Math.min(this.viewH - 15, newAnchorY));
+
+                const dx = newAnchorX - anchor.x;
+                const dy = newAnchorY - anchor.y;
+
+                if (Math.hypot(dx, dy) > 1.5) {
+                    this.draggedGroup.pieces.forEach(p => {
+                        p.x += dx;
+                        p.y += dy;
+                    });
+                    this.sound.playSlide();
+                }
+            }
+
+            onPointerUp(e) {
+                this.activePointers.delete(e.pointerId);
+
+                if (this.draggedGroup) {
+                    // Jeśli kończyliśmy obrót dwoma palcami, przyciągamy kąt do najbliższej wielokrotności 90°
+                    if (this.isRotatingTwoFingers && this.activePointers.size < 2) {
+                        this.snapGroupAngleTo90(this.draggedGroup);
+                        this.isRotatingTwoFingers = false;
+                        this.sound.playRotate();
+
+                        // Aktualizujemy dragOffset dla pozostałego palca, żeby nie było skoku pozycji
+                        if (this.activePointers.size === 1) {
+                            const rem = Array.from(this.activePointers.values())[0];
+                            const anchor = this.draggedGroup.pieces[0];
+                            this.dragOffset = { x: rem.x - anchor.x, y: rem.y - anchor.y };
+                            return;
+                        }
+                    }
+
+                    // Gdy wszystkie palce zostały podniesione -> sprawdzamy dopasowanie (snapping)!
+                    if (this.activePointers.size === 0) {
+                        const releasedGroup = this.draggedGroup;
+                        this.draggedGroup = null;
+                        this.checkAndSnapGroup(releasedGroup);
+                    }
+                }
+            }
+
+            /**
+             * Znajduje grupę puzzli znajdującą się pod punktem (x, y), sprawdzając od wierzchu.
+             */
+            findGroupAt(x, y) {
+                const hitRadiusW = this.pieceW * 0.56;
+                const hitRadiusH = this.pieceH * 0.56;
+
+                for (let i = this.groups.length - 1; i >= 0; i--) {
+                    const group = this.groups[i];
+                    const rad = -(group.rotation * Math.PI) / 180;
+                    const cos = Math.cos(rad);
+                    const sin = Math.sin(rad);
+
+                    for (let j = 0; j < group.pieces.length; j++) {
+                        const p = group.pieces[j];
+                        const dx = x - p.x;
+                        const dy = y - p.y;
+                        // Obracamy punkt kliknięcia do lokalnego układu współrzędnych klocka
+                        const lx = dx * cos - dy * sin;
+                        const ly = dx * sin + dy * cos;
+
+                        if (Math.abs(lx) <= hitRadiusW && Math.abs(ly) <= hitRadiusH) {
+                            return group;
+                        }
+                    }
+                }
+                return null;
+            }
+
+            bringGroupToFront(group) {
+                const idx = this.groups.indexOf(group);
+                if (idx > -1) {
+                    this.groups.splice(idx, 1);
+                    this.groups.push(group);
+                }
+            }
+
+            /**
+             * Obraca grupę o wielokrotność 90 stopni wokół jej środka ciężkości.
+             */
+            rotateGroupBy90(group, steps) {
+                const center = this.getGroupCenter(group);
+                const angleDelta = steps * 90;
+                this.rotateGroupAroundPoint(group, angleDelta, center.x, center.y);
+                group.rotation = ((Math.round(group.rotation / 90) * 90) % 360 + 360) % 360;
+                this.sound.playRotate();
+                this.checkAndSnapGroup(group);
+            }
+
+            rotateGroupAroundPoint(group, angleDeg, pivotX, pivotY) {
+                const rad = (angleDeg * Math.PI) / 180;
+                const cos = Math.cos(rad);
+                const sin = Math.sin(rad);
+
+                group.pieces.forEach(p => {
+                    const dx = p.x - pivotX;
+                    const dy = p.y - pivotY;
+                    p.x = pivotX + dx * cos - dy * sin;
+                    p.y = pivotY + dx * sin + dy * cos;
+                });
+
+                group.rotation += angleDeg;
+            }
+
+            snapGroupAngleTo90(group) {
+                const snapped = ((Math.round(group.rotation / 90) * 90) % 360 + 360) % 360;
+                const diff = snapped - group.rotation;
+                const center = this.getGroupCenter(group);
+                this.rotateGroupAroundPoint(group, diff, center.x, center.y);
+                group.rotation = snapped;
+            }
+
+            getGroupCenter(group) {
+                let sumX = 0, sumY = 0;
+                group.pieces.forEach(p => {
+                    sumX += p.x;
+                    sumY += p.y;
+                });
+                return {
+                    x: sumX / group.pieces.length,
+                    y: sumY / group.pieces.length
+                };
+            }
+
+            /**
+             * ================================================================
+             * MECHANIKA ŁĄCZENIA SĄSIADÓW (SNAPPING) I SPRAWDZANIA WYGRANEJ
+             * ================================================================
+             */
+            checkAndSnapGroup(activeGroup) {
+                const normRot = ((Math.round(activeGroup.rotation) % 360) + 360) % 360;
+                activeGroup.rotation = normRot;
+
+                const snapTolerance = Math.min(this.pieceW, this.pieceH) * 0.28;
+                let mergedAny = false;
+
+                // 1. Sprawdzamy dopasowanie do sąsiednich klocków z innych grup
+                let keepChecking = true;
+                while (keepChecking) {
+                    keepChecking = false;
+
+                    for (let i = 0; i < activeGroup.pieces.length; i++) {
+                        const pA = activeGroup.pieces[i];
+
+                        for (let gIdx = 0; gIdx < this.groups.length; gIdx++) {
+                            const otherGroup = this.groups[gIdx];
+                            if (otherGroup === activeGroup) continue;
+
+                            const otherRot = ((Math.round(otherGroup.rotation) % 360) + 360) % 360;
+                            if (otherRot !== normRot) continue; // Muszą mieć ten sam kąt obrotu!
+
+                            for (let j = 0; j < otherGroup.pieces.length; j++) {
+                                const pB = otherGroup.pieces[j];
+
+                                // Czy pA i pB są sąsiadami w oryginalnej siatce?
+                                const dCol = pB.col - pA.col;
+                                const dRow = pB.row - pA.row;
+                                if (Math.abs(dCol) + Math.abs(dRow) !== 1) continue;
+
+                                // Obliczamy idealne przesunięcie pB względem pA przy aktualnym obrocie grupy
+                                const rad = (normRot * Math.PI) / 180;
+                                const rawDx = dCol * this.pieceW;
+                                const rawDy = dRow * this.pieceH;
+                                const expectedDx = rawDx * Math.cos(rad) - rawDy * Math.sin(rad);
+                                const expectedDy = rawDx * Math.sin(rad) + rawDy * Math.cos(rad);
+
+                                const expectedBx = pA.x + expectedDx;
+                                const expectedBy = pA.y + expectedDy;
+
+                                const dist = Math.hypot(pB.x - expectedBx, pB.y - expectedBy);
+
+                                if (dist <= snapTolerance) {
+                                    // Idealne wyrównanie dołączanej grupy
+                                    const shiftX = expectedBx - pB.x;
+                                    const shiftY = expectedBy - pB.y;
+
+                                    otherGroup.pieces.forEach(op => {
+                                        op.x += shiftX;
+                                        op.y += shiftY;
+                                        op.group = activeGroup;
+                                        activeGroup.pieces.push(op);
+                                    });
+
+                                    // Usuwamy połączoną grupę z listy
+                                    this.groups.splice(gIdx, 1);
+                                    mergedAny = true;
+                                    keepChecking = true;
+
+                                    // Efekt wizualnego rozbłysku w miejscu styku
+                                    this.snapFlashes.push({
+                                        x: (pA.x + expectedBx) / 2,
+                                        y: (pA.y + expectedBy) / 2,
+                                        alpha: 1,
+                                        radius: 10
+                                    });
+                                    break;
+                                }
+                            }
+                            if (keepChecking) break;
+                        }
+                        if (keepChecking) break;
+                    }
+                }
+
+                // 2. Jeśli kąt wynosi 0°, sprawdzamy przyciąganie do docelowej ramki na stole
+                if (normRot === 0) {
+                    const sample = activeGroup.pieces[0];
+                    const distToTarget = Math.hypot(sample.x - sample.targetX, sample.y - sample.targetY);
+                    if (distToTarget <= snapTolerance * 0.85) {
+                        const dx = sample.targetX - sample.x;
+                        const dy = sample.targetY - sample.y;
+                        activeGroup.pieces.forEach(p => {
+                            p.x = p.targetX;
+                            p.y = p.targetY;
+                        });
+                        if (Math.hypot(dx, dy) > 1) {
+                            mergedAny = true;
+                        }
+                    }
+                }
+
+                if (mergedAny) {
+                    this.sound.playSnap();
+                    this.updateProgressUI();
+                    this.checkVictoryCondition();
+                }
+            }
+
+            /**
+             * Pomocnicza funkcja rozsuwająca pojedyncze, niepołączone klocki na boki ekranu.
+             */
+            scatterLooseGroupsToEdges() {
+                if (!this.isPlaying || this.isSolved) return;
+                const padX = Math.max(this.pieceW * 0.65, 42);
+                const padY = Math.max(this.pieceH * 0.65, 42);
+
+                this.groups.forEach(group => {
+                    if (group.pieces.length === 1) {
+                        const p = group.pieces[0];
+                        // Losujemy pas lewy, prawy, górny lub dolny wokół ramki
+                        const side = Math.floor(Math.random() * 4);
+                        if (side === 0) { // Lewy
+                            p.x = padX + Math.random() * Math.max(20, this.boardRect.x - padX);
+                            p.y = padY + Math.random() * (this.viewH - padY * 2 - 40);
+                        } else if (side === 1) { // Prawy
+                            const startX = Math.min(this.viewW - padX, this.boardRect.x + this.boardRect.width + padX * 0.4);
+                            p.x = startX + Math.random() * Math.max(10, this.viewW - padX - startX);
+                            p.y = padY + Math.random() * (this.viewH - padY * 2 - 40);
+                        } else if (side === 2) { // Góra
+                            p.x = padX + Math.random() * (this.viewW - padX * 2);
+                            p.y = padY + Math.random() * Math.max(15, this.boardRect.y - padY);
+                        } else { // Dół
+                            const startY = Math.min(this.viewH - padY - 40, this.boardRect.y + this.boardRect.height + padY * 0.4);
+                            p.x = padX + Math.random() * (this.viewW - padX * 2);
+                            p.y = startY + Math.random() * Math.max(10, this.viewH - padY - 40 - startY);
+                        }
+                    }
+                });
+                this.sound.playSlide();
+            }
+
+            updateProgressUI() {
+                const total = this.pieces.length;
+                if (total === 0) return;
+
+                // Największa połączona grupa pokazuje postęp układania
+                let maxGroupSize = 1;
+                this.groups.forEach(g => {
+                    if (g.pieces.length > maxGroupSize) {
+                        maxGroupSize = g.pieces.length;
+                    }
+                });
+
+                const connectedCount = maxGroupSize === 1 ? 0 : maxGroupSize;
+                document.getElementById('progress-text').textContent = `${connectedCount} / ${total}`;
+            }
+
+            checkVictoryCondition() {
+                if (this.groups.length === 1 && this.groups[0].rotation === 0) {
+                    this.isSolved = true;
+                    this.stopTimer();
+
+                    // Wyrównaj idealnie do środka ramki
+                    const mainGroup = this.groups[0];
+                    mainGroup.pieces.forEach(p => {
+                        p.x = p.targetX;
+                        p.y = p.targetY;
+                    });
+
+                    this.sound.playVictory();
+
+                    document.getElementById('victory-time').textContent = document.getElementById('timer-text').textContent;
+                    document.getElementById('victory-pieces').textContent = `${this.pieces.length} szt.`;
+
+                    setTimeout(() => {
+                        document.getElementById('victory-modal').classList.remove('hidden');
+                    }, 550);
+                }
+            }
+
+            startTimer() {
+                this.stopTimer();
+                this.startTime = Date.now();
+                document.getElementById('timer-text').textContent = '00:00';
+
+                this.timerInterval = setInterval(() => {
+                    const elapsedSec = Math.floor((Date.now() - this.startTime) / 1000);
+                    const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+                    const secs = String(elapsedSec % 60).padStart(2, '0');
+                    document.getElementById('timer-text').textContent = `${mins}:${secs}`;
+                }, 1000);
+            }
+
+            stopTimer() {
+                if (this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                    this.timerInterval = null;
+                }
+            }
+
+            /**
+             * ================================================================
+             * PĘTLA RENDEROWANIA 60 FPS NA ELEMENTACH CANVAS
+             * ================================================================
+             */
+            renderLoop() {
+                this.ctx.clearRect(0, 0, this.viewW, this.viewH);
+
+                if (this.isPlaying && this.pieces.length > 0) {
+                    // 1. Rysuj pomocniczą ramkę pola docelowego
+                    if (this.showGuideFrame && !this.isSolved) {
+                        this.ctx.save();
+                        this.ctx.strokeStyle = 'rgba(245, 158, 11, 0.25)';
+                        this.ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+                        this.ctx.lineWidth = 2;
+                        this.ctx.setLineDash([8, 6]);
+                        this.ctx.beginPath();
+                        this.ctx.roundRect(
+                            this.boardRect.x,
+                            this.boardRect.y,
+                            this.boardRect.width,
+                            this.boardRect.height,
+                            8
+                        );
+                        this.ctx.fill();
+                        this.ctx.stroke();
+                        this.ctx.restore();
+                    }
+
+                    // 2. Rysuj wszystkie grupy puzzli od najniższej do najwyższej warstwy
+                    const pad = this.tabSize * 1.45;
+                    const drawW = this.pieceW + pad * 2;
+                    const drawH = this.pieceH + pad * 2;
+
+                    for (let i = 0; i < this.groups.length; i++) {
+                        const group = this.groups[i];
+                        const isDragged = group === this.draggedGroup;
+
+                        this.ctx.save();
+                        // Cień pod podniesionym lub luźnym elementem
+                        if (!this.isSolved) {
+                            this.ctx.shadowColor = isDragged ? 'rgba(0, 0, 0, 0.65)' : 'rgba(0, 0, 0, 0.42)';
+                            this.ctx.shadowBlur = isDragged ? 22 : 9;
+                            this.ctx.shadowOffsetX = isDragged ? 6 : 2;
+                            this.ctx.shadowOffsetY = isDragged ? 12 : 4;
+                        }
+
+                        const rad = (group.rotation * Math.PI) / 180;
+                        const liftScale = isDragged ? 1.035 : 1.0;
+
+                        for (let j = 0; j < group.pieces.length; j++) {
+                            const p = group.pieces[j];
+                            this.ctx.save();
+                            this.ctx.translate(p.x, p.y);
+                            if (rad !== 0) this.ctx.rotate(rad);
+                            if (liftScale !== 1) this.ctx.scale(liftScale, liftScale);
+
+                            this.ctx.drawImage(
+                                p.sprite,
+                                -drawW / 2,
+                                -drawH / 2,
+                                drawW,
+                                drawH
+                            );
+                            this.ctx.restore();
+                        }
+
+                        this.ctx.restore();
+                    }
+
+                    // 3. Rysuj efekty świetlne przy kliknięciu pasujących klocków
+                    for (let i = this.snapFlashes.length - 1; i >= 0; i--) {
+                        const flash = this.snapFlashes[i];
+                        this.ctx.save();
+                        this.ctx.strokeStyle = `rgba(251, 191, 36, ${flash.alpha})`;
+                        this.ctx.lineWidth = 3;
+                        this.ctx.beginPath();
+                        this.ctx.arc(flash.x, flash.y, flash.radius, 0, Math.PI * 2);
+                        this.ctx.stroke();
+                        this.ctx.restore();
+
+                        flash.radius += 2.5;
+                        flash.alpha -= 0.05;
+                        if (flash.alpha <= 0) {
+                            this.snapFlashes.splice(i, 1);
+                        }
+                    }
+                }
+
+                requestAnimationFrame(() => this.renderLoop());
+            }
+        }
+
+        // Uruchomienie aplikacji po załadowaniu DOM
+        window.addEventListener('DOMContentLoaded', () => {
+            window.puzzleApp = new PuzzleGame();
+        });
+    </script>
+</body>
+</html>
