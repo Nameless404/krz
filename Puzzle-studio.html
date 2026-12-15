@@ -160,7 +160,7 @@
                     <!-- Interaktywny kadrownik 4:3 z podglądem siatki cięcia -->
                     <div class="flex flex-col gap-2">
                         <div id="cropper-viewport" class="relative w-full aspect-[4/3] rounded-2xl bg-slate-950 border-2 border-amber-500/70 overflow-hidden cursor-grab active:cursor-grabbing shadow-inner">
-                            <canvas id="cropper-canvas" class="w-full h-full block"></canvas>
+                            <canvas id="cropper-canvas" width="800" height="600" class="w-full h-full block"></canvas>
                             
                             <!-- Górna plakietka instrukcji kadrowania -->
                             <div class="pointer-events-none absolute top-2.5 left-2.5 right-2.5 flex justify-between items-center">
@@ -698,59 +698,103 @@
             }
             demos.push({ name: 'Mozaika Bauhaus', url: c2.toDataURL('image/jpeg', 0.92) });
 
-            // 3. Kosmiczna mgławica i planety
+            // 3. Kosmos, mgławica i planeta z pierścieniem
             const c3 = document.createElement('canvas');
             c3.width = 800; c3.height = 600;
             const g3 = c3.getContext('2d');
-            g3.fillStyle = '#090d16';
+            const spaceBg = g3.createRadialGradient(400, 300, 40, 400, 300, 520);
+            spaceBg.addColorStop(0, '#312e81');
+            spaceBg.addColorStop(0.5, '#1e1b4b');
+            spaceBg.addColorStop(1, '#090d16');
+            g3.fillStyle = spaceBg;
             g3.fillRect(0, 0, 800, 600);
-            // Gwiazdy
-            for (let i = 0; i < 180; i++) {
-                g3.fillStyle = i % 5 === 0 ? '#fde047' : '#ffffff';
+
+            // Gwiazdy w tle
+            for (let s = 0; s < 140; s++) {
+                const sx = (s * 173) % 800;
+                const sy = (s * 293) % 600;
+                const sr = (s % 3) * 0.7 + 0.6;
+                g3.fillStyle = s % 4 === 0 ? '#fde047' : '#e2e8f0';
                 g3.beginPath();
-                g3.arc((i * 193) % 800, (i * 137) % 600, (i % 3) + 0.8, 0, Math.PI * 2);
+                g3.arc(sx, sy, sr, 0, Math.PI * 2);
                 g3.fill();
             }
-            // Planeta z pierścieniem
-            const pGrad = g3.createRadialGradient(340, 260, 20, 380, 300, 140);
-            pGrad.addColorStop(0, '#38bdf8');
-            pGrad.addColorStop(0.6, '#2563eb');
-            pGrad.addColorStop(1, '#1e1b4b');
-            g3.fillStyle = pGrad;
-            g3.beginPath(); g3.arc(380, 300, 125, 0, Math.PI * 2); g3.fill();
 
-            g3.strokeStyle = 'rgba(251, 191, 36, 0.75)';
-            g3.lineWidth = 18;
+            // Planeta
+            const planetGrad = g3.createLinearGradient(290, 190, 510, 410);
+            planetGrad.addColorStop(0, '#38bdf8');
+            planetGrad.addColorStop(0.5, '#6366f1');
+            planetGrad.addColorStop(1, '#1e1b4b');
+            g3.fillStyle = planetGrad;
             g3.beginPath();
-            g3.ellipse(380, 300, 230, 52, -0.32, 0, Math.PI * 2);
+            g3.arc(400, 300, 110, 0, Math.PI * 2);
+            g3.fill();
+
+            // Pierścień planety
+            g3.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+            g3.lineWidth = 14;
+            g3.beginPath();
+            g3.ellipse(400, 300, 210, 46, -0.25, 0, Math.PI * 2);
             g3.stroke();
 
-            // Księżyc
-            g3.fillStyle = '#f43f5e';
-            g3.beginPath(); g3.arc(620, 150, 44, 0, Math.PI * 2); g3.fill();
             demos.push({ name: 'Kosmos i planeta', url: c3.toDataURL('image/jpeg', 0.92) });
 
-            // 4. Kolorowa rafa / akwarela
+            // 4. Kolorowa latarnia morska o zachodzie słońca
             const c4 = document.createElement('canvas');
             c4.width = 800; c4.height = 600;
             const g4 = c4.getContext('2d');
-            const bg4 = g4.createLinearGradient(0, 0, 800, 600);
-            bg4.addColorStop(0, '#0d9488');
-            bg4.addColorStop(0.5, '#0284c7');
-            bg4.addColorStop(1, '#4f46e5');
+            const bg4 = g4.createLinearGradient(0, 0, 0, 420);
+            bg4.addColorStop(0, '#0f172a');
+            bg4.addColorStop(0.55, '#0369a1');
+            bg4.addColorStop(1, '#38bdf8');
             g4.fillStyle = bg4;
-            g4.fillRect(0, 0, 800, 600);
-            const blobs = [
-                { x: 180, y: 180, r: 140, c: 'rgba(244, 63, 94, 0.65)' },
-                { x: 580, y: 210, r: 170, c: 'rgba(250, 204, 21, 0.6)' },
-                { x: 400, y: 430, r: 190, c: 'rgba(52, 211, 153, 0.65)' },
-                { x: 650, y: 470, r: 120, c: 'rgba(251, 146, 60, 0.75)' }
-            ];
-            blobs.forEach(b => {
-                g4.fillStyle = b.c;
-                g4.beginPath(); g4.arc(b.x, b.y, b.r, 0, Math.PI * 2); g4.fill();
-            });
-            demos.push({ name: 'Akwarela', url: c4.toDataURL('image/jpeg', 0.92) });
+            g4.fillRect(0, 0, 800, 420);
+
+            // Morze
+            const sea4 = g4.createLinearGradient(0, 420, 0, 600);
+            sea4.addColorStop(0, '#0284c7');
+            sea4.addColorStop(1, '#1e3a8a');
+            g4.fillStyle = sea4;
+            g4.fillRect(0, 420, 800, 180);
+
+            // Snop światła z latarni
+            const beam = g4.createLinearGradient(260, 175, 780, 120);
+            beam.addColorStop(0, 'rgba(254, 240, 138, 0.78)');
+            beam.addColorStop(1, 'rgba(254, 240, 138, 0.0)');
+            g4.fillStyle = beam;
+            g4.beginPath();
+            g4.moveTo(260, 165);
+            g4.lineTo(780, 50);
+            g4.lineTo(780, 230);
+            g4.lineTo(260, 190);
+            g4.closePath();
+            g4.fill();
+
+            // Skała i wieża latarni
+            g4.fillStyle = '#334155';
+            g4.beginPath();
+            g4.moveTo(120, 440); g4.lineTo(200, 360); g4.lineTo(330, 365); g4.lineTo(410, 440);
+            g4.closePath(); g4.fill();
+
+            g4.fillStyle = '#f8fafc';
+            g4.beginPath();
+            g4.moveTo(225, 365); g4.lineTo(240, 195); g4.lineTo(280, 195); g4.lineTo(295, 365);
+            g4.closePath(); g4.fill();
+
+            // Czerwone pasy na latarni
+            g4.fillStyle = '#ef4444';
+            g4.fillRect(233, 245, 54, 34);
+            g4.fillRect(228, 310, 64, 34);
+
+            // Laterna na szczycie
+            g4.fillStyle = '#fef08a';
+            g4.fillRect(243, 162, 34, 33);
+            g4.fillStyle = '#dc2626';
+            g4.beginPath();
+            g4.moveTo(238, 162); g4.lineTo(260, 135); g4.lineTo(282, 162);
+            g4.closePath(); g4.fill();
+
+            demos.push({ name: 'Latarnia morska', url: c4.toDataURL('image/jpeg', 0.92) });
 
             return demos;
         }
@@ -817,11 +861,62 @@
                 // Animacja błysku przy połączeniu
                 this.snapFlashes = [];
 
-                this.initUI();
+                this.cropViewW = 800;
+                this.cropViewH = 600;
+                this.activeObjectUrl = null;
+
                 this.initCropper();
+                this.initUI();
                 this.bindEvents();
                 this.resizeCanvas();
                 this.renderLoop();
+            }
+
+            /**
+             * ================================================================
+             * INICJALIZACJA GALERII PRZYKŁADOWYCH OBRAZKÓW I START PODGLĄDU
+             * ================================================================
+             */
+            initUI() {
+                const gallery = document.getElementById('preset-gallery');
+                gallery.innerHTML = '';
+                this.demoImages = generateDemoImages();
+
+                this.demoImages.forEach((demo, index) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.title = demo.name;
+                    btn.className = `group relative aspect-[4/3] rounded-xl overflow-hidden border-2 transition-all cursor-pointer focus:outline-none ${
+                        index === 0 ? 'border-amber-500 ring-2 ring-amber-500/30' : 'border-slate-700 hover:border-slate-500'
+                    }`;
+
+                    const img = document.createElement('img');
+                    img.src = demo.url;
+                    img.alt = demo.name;
+                    img.className = 'w-full h-full object-cover group-hover:scale-105 transition-transform duration-200';
+
+                    const caption = document.createElement('span');
+                    caption.textContent = demo.name;
+                    caption.className = 'absolute inset-x-0 bottom-0 bg-slate-950/75 text-[10px] font-semibold text-slate-200 px-1.5 py-0.5 truncate text-center';
+
+                    btn.appendChild(img);
+                    btn.appendChild(caption);
+
+                    btn.addEventListener('click', () => {
+                        gallery.querySelectorAll('button').forEach(b => {
+                            b.className = 'group relative aspect-[4/3] rounded-xl overflow-hidden border-2 border-slate-700 hover:border-slate-500 transition-all cursor-pointer focus:outline-none';
+                        });
+                        btn.className = 'group relative aspect-[4/3] rounded-xl overflow-hidden border-2 border-amber-500 ring-2 ring-amber-500/30 transition-all cursor-pointer focus:outline-none';
+                        this.loadImageFromUrl(demo.url);
+                    });
+
+                    gallery.appendChild(btn);
+                });
+
+                // Automatycznie załaduj pierwszy obrazek przykładowy do okna edycji
+                if (this.demoImages.length > 0) {
+                    this.loadImageFromUrl(this.demoImages[0].url);
+                }
             }
 
             /**
@@ -836,14 +931,15 @@
 
                 const updateCropCanvasSize = () => {
                     const rect = viewport.getBoundingClientRect();
-                    if (rect.width === 0 || rect.height === 0) return;
+                    const viewW = rect.width > 0 ? rect.width : 480;
+                    const viewH = rect.height > 0 ? rect.height : 360;
                     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-                    this.cropCanvas.width = rect.width * dpr;
-                    this.cropCanvas.height = rect.height * dpr;
+                    this.cropCanvas.width = Math.round(viewW * dpr);
+                    this.cropCanvas.height = Math.round(viewH * dpr);
                     this.cropCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                    this.cropViewW = rect.width;
-                    this.cropViewH = rect.height;
-                    if (this.rawImage.complete && this.rawImage.naturalWidth > 0) {
+                    this.cropViewW = viewW;
+                    this.cropViewH = viewH;
+                    if (this.rawImage && this.rawImage.complete && this.rawImage.naturalWidth > 0) {
                         this.recalculateCropBounds(false);
                         this.drawCropper();
                     }
@@ -851,6 +947,10 @@
 
                 updateCropCanvasSize();
                 window.addEventListener('resize', updateCropCanvasSize);
+                if (typeof ResizeObserver !== 'undefined') {
+                    const ro = new ResizeObserver(() => updateCropCanvasSize());
+                    ro.observe(viewport);
+                }
 
                 // Przesuwanie i powiększanie 2 palcami w kadrowniku
                 this.cropCanvas.addEventListener('pointerdown', (e) => {
@@ -1054,28 +1154,71 @@
             }
 
             loadImageFromUrl(url) {
-                this.rawImage = new Image();
-                this.rawImage.onload = () => {
+                const img = new Image();
+                const onReady = () => {
+                    this.rawImage = img;
                     const badge = document.getElementById('image-dimensions-badge');
-                    badge.textContent = `Oryginał: ${this.rawImage.naturalWidth}×${this.rawImage.naturalHeight} px`;
+                    badge.textContent = `Oryginał: ${img.naturalWidth}×${img.naturalHeight} px`;
+
+                    // Upewnij się, że wymiary obszaru roboczego kadrownika są aktualne
+                    const viewport = document.getElementById('cropper-viewport');
+                    const rect = viewport.getBoundingClientRect();
+                    if (rect.width > 0 && rect.height > 0) {
+                        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                        this.cropCanvas.width = Math.round(rect.width * dpr);
+                        this.cropCanvas.height = Math.round(rect.height * dpr);
+                        this.cropCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                        this.cropViewW = rect.width;
+                        this.cropViewH = rect.height;
+                    }
+
                     this.recalculateCropBounds(true);
                     this.drawCropper();
                 };
-                this.rawImage.src = url;
+
+                img.onload = () => {
+                    if (typeof img.decode === 'function') {
+                        img.decode().then(onReady).catch(onReady);
+                    } else {
+                        onReady();
+                    }
+                };
+                img.src = url;
             }
 
             bindEvents() {
-                // Wgrywanie własnego zdjęcia z pliku
+                // Wgrywanie własnego zdjęcia z pliku (komputer lub aparat w telefonie)
                 const uploadInput = document.getElementById('photo-upload');
                 uploadInput.addEventListener('change', (e) => {
                     const file = e.target.files && e.target.files[0];
                     if (!file) return;
+
+                    // Odznacz aktywną miniaturę z galerii
+                    document.querySelectorAll('#preset-gallery button').forEach(b => {
+                        b.className = 'group relative aspect-[4/3] rounded-xl overflow-hidden border-2 border-slate-700 hover:border-slate-500 transition-all cursor-pointer focus:outline-none';
+                    });
+
+                    // Zwolnij poprzedni ObjectURL jeśli istniał
+                    if (this.activeObjectUrl) {
+                        URL.revokeObjectURL(this.activeObjectUrl);
+                        this.activeObjectUrl = null;
+                    }
+
+                    // Szybkie i niezawodne wczytanie przez FileReader (z fallbackiem do ObjectURL)
                     const reader = new FileReader();
                     reader.onload = (ev) => {
-                        document.querySelectorAll('#preset-gallery button').forEach(b => b.classList.remove('border-amber-500'));
-                        this.loadImageFromUrl(ev.target.result);
+                        if (ev.target && ev.target.result) {
+                            this.loadImageFromUrl(ev.target.result);
+                        }
+                    };
+                    reader.onerror = () => {
+                        this.activeObjectUrl = URL.createObjectURL(file);
+                        this.loadImageFromUrl(this.activeObjectUrl);
                     };
                     reader.readAsDataURL(file);
+
+                    // Reset pola input, aby ponowne wybranie tego samego zdjęcia również wywołało zdarzenie change
+                    e.target.value = '';
                 });
 
                 // Presety trudności
@@ -1112,6 +1255,10 @@
                     this.stopTimer();
                     this.isPlaying = false;
                     document.getElementById('setup-screen').classList.remove('hidden');
+                    requestAnimationFrame(() => {
+                        this.recalculateCropBounds(false);
+                        this.drawCropper();
+                    });
                 });
 
                 document.getElementById('sound-toggle-btn').addEventListener('click', () => {
@@ -1140,6 +1287,10 @@
                 document.getElementById('victory-new-btn').addEventListener('click', () => {
                     document.getElementById('victory-modal').classList.add('hidden');
                     document.getElementById('setup-screen').classList.remove('hidden');
+                    requestAnimationFrame(() => {
+                        this.recalculateCropBounds(false);
+                        this.drawCropper();
+                    });
                 });
 
                 // ============================================================
