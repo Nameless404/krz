@@ -320,4 +320,905 @@
       position: fixed;
       pointer-events: none;
       z-index: 9998;
-      transform: translate(-5
+      transform: translate(-50%, -50%);
+      transition: transform 0.52s cubic-bezier(0.55, 0.055, 0.675, 0.19), opacity 0.52s ease-in;
+    }
+
+    .shard {
+      position: fixed;
+      width: 8px;
+      height: 8px;
+      pointer-events: none;
+      z-index: 9999;
+      border-radius: 2px;
+      opacity: 1;
+      transition: transform 0.48s ease-out, opacity 0.48s ease-out;
+    }
+
+    /* Układ pionowy (telefon / wąskie okno) */
+    @media (max-width: 700px) {
+      .stage {
+        flex-direction: column;
+        background:
+          radial-gradient(circle at 50% 34%, rgba(255, 210, 110, 0.16) 0%, rgba(255, 210, 110, 0) 56%),
+          linear-gradient(180deg, var(--bg-wall-top) 0%, var(--bg-wall-mid) 72%, var(--floor-top) 72%, var(--floor-bottom) 100%);
+      }
+
+      .tree-area {
+        flex: 1;
+        padding: 2px 0 4px 0;
+        align-items: flex-end;
+      }
+
+      .tree-wrap {
+        height: 98%;
+        max-height: none;
+      }
+
+      .box-area {
+        width: 100%;
+        padding: 4px 8px 8px 8px;
+      }
+
+      .box-label {
+        font-size: 10px;
+        margin-bottom: 3px;
+      }
+
+      .crate {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 5px;
+        padding: 6px;
+      }
+
+      .slot {
+        height: 48px;
+      }
+
+      .ornament-source {
+        width: 40px;
+        height: 40px;
+      }
+    }
+
+    /* Nakładki (menu / wyniki) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 16, 12, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+      touch-action: auto;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .card {
+      position: relative;
+      background: #fffaf2;
+      color: var(--card-text);
+      border-radius: 16px;
+      padding: 22px 20px 20px 20px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+      text-align: center;
+      touch-action: auto;
+    }
+
+    .card-close {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #efeae0;
+      color: #4a3f35;
+      font-size: 20px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .card-close:hover {
+      background: #e2d8c7;
+    }
+
+    .card h1 {
+      margin: 0 0 8px 0;
+      font-size: 24px;
+      color: var(--accent-dark);
+    }
+
+    .card p {
+      margin: 0 0 14px 0;
+      font-size: 13px;
+      color: #5a4e42;
+      line-height: 1.45;
+    }
+
+    .card .btn-small {
+      background: #efeae0;
+      color: var(--card-text);
+      border: 1px solid #d5cab8;
+    }
+
+    .field {
+      margin-bottom: 12px;
+      text-align: left;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .btn-group {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .btn-group.two {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .choice {
+      padding: 8px 4px;
+      border-radius: 8px;
+      background: #efeae0;
+      border: 2px solid #d5cab8;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--card-text);
+    }
+
+    .choice.active {
+      background: #1f5c34;
+      color: #fff;
+      border-color: #164426;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #cbbda7;
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .scores-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    .scores-table th, .scores-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid #e6dccb;
+    }
+
+    .scores-table th {
+      background: #efeae0;
+      font-weight: 700;
+    }
+
+    .scores-table tr:nth-child(even) td {
+      background: #faf3e8;
+    }
+
+    .turn-banner {
+      background: #fff3cd;
+      border: 1px solid #e6c667;
+      color: #6b4e00;
+      padding: 8px 12px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .turn-banner.fail {
+      background: #fdecea;
+      border-color: #f5c2c0;
+      color: #8c1d18;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <a class="home-link" href="index.html">← Strona główna</a>
+      <div class="stats">
+        <span class="badge" id="player-badge">Gracz 1</span>
+        <span class="badge">🎄 <span id="score-val">0</span></span>
+        <span class="badge">Użyte: <span id="used-val">0</span>/10</span>
+        <span class="badge timer" id="timer-val">60s</span>
+      </div>
+      <div class="controls-top">
+        <button class="btn-small" id="btn-top20" type="button">TOP 20</button>
+        <button class="btn-small" id="btn-menu" type="button">Menu</button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <section class="tree-area">
+        <div class="tree-wrap" id="tree-wrap">
+          <div class="star-zone" id="star-zone"></div>
+          <svg id="tree-svg" viewBox="0 0 300 400" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="150" cy="386" rx="74" ry="12" fill="rgba(0,0,0,0.35)" />
+            <polygon points="110,336 190,336 179,386 121,386" fill="#7c4727" />
+            <rect x="104" y="328" width="92" height="12" rx="3" fill="#9a5b34" />
+            <rect x="136" y="294" width="28" height="36" fill="#4f2f19" />
+            <polygon points="150,180 28,312 272,312" fill="#17522c" />
+            <polygon points="150,122 48,248 252,248" fill="#1e6838" />
+            <polygon points="150,64 72,182 228,182" fill="#257a43" />
+            <polygon points="150,12 98,116 202,116" fill="#2d8f4f" />
+          </svg>
+          <div id="placed-ornaments"></div>
+        </div>
+      </section>
+
+      <aside class="box-area">
+        <div class="box-label">Skrzynka (użyj każdego min. 1× • gwiazda na szczyt!)</div>
+        <div class="crate" id="crate"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Ekran startowy / ustawienia -->
+  <div class="overlay" id="menu-overlay">
+    <div class="card">
+      <button type="button" class="card-close" id="btn-close-menu" aria-label="Zamknij">×</button>
+      <h1>Ubieranie Choinki</h1>
+      <p>
+        Przeciągaj ozdoby ze skrzynki na choinkę. <strong>Gwiazdkę można powiesić tylko na szczycie!</strong><br />
+        Aby zaliczyć rundę, użyj <strong>każdego rodzaju ozdoby przynajmniej raz</strong>. Nietrafione ozdoby spadają i rozbijają się.
+      </p>
+
+      <div class="field">
+        <label>Tryb gry</label>
+        <div class="btn-group two" id="mode-group">
+          <button type="button" class="choice active" data-mode="1">1 gracz</button>
+          <button type="button" class="choice" data-mode="2">2 graczy</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Czas rundy</label>
+        <div class="btn-group" id="time-group">
+          <button type="button" class="choice" data-time="30">30 s</button>
+          <button type="button" class="choice active" data-time="60">60 s</button>
+          <button type="button" class="choice" data-time="90">90 s</button>
+          <button type="button" class="choice" data-time="120">2 min</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Nazwa Gracza 1</label>
+        <input type="text" id="name-p1" value="Gracz 1" maxlength="16" />
+      </div>
+
+      <div class="field" id="p2-field" style="display:none;">
+        <label>Nazwa Gracza 2</label>
+        <input type="text" id="name-p2" value="Gracz 2" maxlength="16" />
+      </div>
+
+      <button type="button" class="btn-primary" id="btn-start" style="width:100%;">Start</button>
+    </div>
+  </div>
+
+  <!-- Ekran przejścia między graczami / końca gry -->
+  <div class="overlay hidden" id="result-overlay">
+    <div class="card">
+      <h1 id="result-title">Koniec rundy!</h1>
+      <div class="turn-banner" id="result-summary"></div>
+      <div id="result-actions" style="display:flex; gap:8px; justify-content:center; margin-bottom:10px;">
+        <button type="button" class="btn-primary" id="btn-next">Dalej</button>
+        <button type="button" class="btn-small" id="btn-result-menu">Menu</button>
+      </div>
+      <div id="result-top20-wrap"></div>
+    </div>
+  </div>
+
+  <!-- Ekran samej tabeli TOP 20 -->
+  <div class="overlay hidden" id="top20-overlay">
+    <div class="card">
+      <button type="button" class="card-close" id="btn-close-top20-x" aria-label="Zamknij">×</button>
+      <h1>TOP 20 wyników</h1>
+      <div id="standalone-top20"></div>
+      <div style="margin-top:12px; display:flex; gap:8px; justify-content:center;">
+        <button type="button" class="btn-primary" id="btn-close-top20">Zamknij</button>
+        <button type="button" class="btn-small" id="btn-clear-top20">Wyczyść</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'choinka_top20_scores_v1';
+
+    const ORNAMENTS = [
+      {
+        id: 'bauble-red',
+        name: 'Bombka czerwona',
+        color: '#d32f2f',
+        svg: `<svg viewBox="0 0 60 60" width="46" height="46">
+                <rect x="25" y="6" width="10" height="8" rx="2" fill="#d4af37"/>
+                <circle cx="30" cy="34" r="20" fill="#d32f2f"/>
+                <ellipse cx="23" cy="27" rx="5" ry="7" fill="rgba(255,255,255,0.35)" transform="rotate(-20 23 27)"/>
+              </svg>`
+      },
+      {
+        id: 'bauble-gold',
+        name: 'Bombka złota',
+        color: '#f1c40f',
+        svg: `<svg viewBox="0 0 60 60" width="46" height="46">
+                <rect x="25" y="6" width="10" height="8" rx="2" fill="#b8860b"/>
+                <circle cx="30" cy="34" r="20" fill="#f1c40f"/>
+                <ellipse cx="23" cy="27" rx="5" ry="7" fill="rgba(255,255,255,0.45)" transform="rotate(-20 23 27)"/>
+              </svg>`
+      },
+      {
+        id: 'bauble-blue',
+        name: 'Bombka niebieska',
+        color: '#1e88e5',
+        svg: `<svg viewBox="0 0 60 60" width="46" height="46">
+                <rect x="25" y="6" width="10" height="8" rx="2" fill="#cbd5e1"/>
+                <circle cx="30" cy="34" r="20" fill="#1e88e5"/>
+                <ellipse cx="23" cy="27" rx="5" ry="7" fill="rgba(255,255,255,0.35)" transform="rotate(-20 23 27)"/>
+              </svg>`
+      },
+      {
+        id: 'star',
+        name: 'Gwiazdka (szczyt)',
+        color: '#ffd54f',
+        svg: `<svg viewBox="0 0 60 60" width="52" height="52">
+                <polygon points="30,4 37,22 56,22 41,34 47,52 30,41 13,52 19,34 4,22 23,22" fill="#ffd54f" stroke="#d49b00" stroke-width="2"/>
+              </svg>`
+      },
+      {
+        id: 'garland',
+        name: 'Łańcuch',
+        color: '#f5c518',
+        svg: `<svg viewBox="0 0 60 60" width="50" height="38">
+                <path d="M5,22 Q30,48 55,22" fill="none" stroke="#f5c518" stroke-width="9" stroke-linecap="round"/>
+                <path d="M5,22 Q30,48 55,22" fill="none" stroke="#fff5b8" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 6"/>
+              </svg>`
+      },
+      {
+        id: 'lights',
+        name: 'Światełka',
+        color: '#40c4ff',
+        svg: `<svg viewBox="0 0 60 60" width="50" height="38">
+                <path d="M4,24 Q30,40 56,24" fill="none" stroke="#222" stroke-width="2.5"/>
+                <circle cx="14" cy="29" r="5" fill="#ff5252"/>
+                <circle cx="25" cy="34" r="5" fill="#ffeb3b"/>
+                <circle cx="36" cy="34" r="5" fill="#40c4ff"/>
+                <circle cx="47" cy="29" r="5" fill="#69f0ae"/>
+              </svg>`
+      },
+      {
+        id: 'bow',
+        name: 'Kokarda',
+        color: '#e53935',
+        svg: `<svg viewBox="0 0 60 60" width="46" height="42">
+                <path d="M30,28 L10,16 L10,40 Z" fill="#c62828"/>
+                <path d="M30,28 L50,16 L50,40 Z" fill="#c62828"/>
+                <path d="M26,31 L18,52 L25,49 L30,36 Z" fill="#e53935"/>
+                <path d="M34,31 L42,52 L35,49 L30,36 Z" fill="#e53935"/>
+                <circle cx="30" cy="28" r="7" fill="#ef5350"/>
+              </svg>`
+      },
+      {
+        id: 'candy',
+        name: 'Laska cukrowa',
+        color: '#ffffff',
+        svg: `<svg viewBox="0 0 60 60" width="42" height="46">
+                <path d="M36,52 L36,20 A10,10 0 0,0 16,20" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+                <path d="M36,52 L36,20 A10,10 0 0,0 16,20" fill="none" stroke="#d32f2f" stroke-width="9" stroke-dasharray="6 7" stroke-linecap="round"/>
+              </svg>`
+      },
+      {
+        id: 'bell',
+        name: 'Dzwoneczek',
+        color: '#fbc02d',
+        svg: `<svg viewBox="0 0 60 60" width="44" height="46">
+                <path d="M30,10 C18,10 15,24 13,38 L47,38 C45,24 42,10 30,10 Z" fill="#fbc02d" stroke="#c79100" stroke-width="2"/>
+                <rect x="10" y="38" width="40" height="6" rx="3" fill="#ffd54f"/>
+                <circle cx="30" cy="48" r="5" fill="#b8860b"/>
+              </svg>`
+      },
+      {
+        id: 'snowflake',
+        name: 'Śnieżynka',
+        color: '#e1f5fe',
+        svg: `<svg viewBox="0 0 60 60" width="44" height="44">
+                <g stroke="#e1f5fe" stroke-width="4" stroke-linecap="round">
+                  <line x1="30" y1="8" x2="30" y2="52"/>
+                  <line x1="8" y1="30" x2="52" y2="30"/>
+                  <line x1="14" y1="14" x2="46" y2="46"/>
+                  <line x1="46" y1="14" x2="14" y2="46"/>
+                </g>
+                <circle cx="30" cy="30" r="5" fill="#81d4fa"/>
+              </svg>`
+      }
+    ];
+
+    let mode = 1;
+    let roundDuration = 60;
+    let currentPlayerIndex = 0;
+    let playerNames = ['Gracz 1', 'Gracz 2'];
+    let playerScores = [0, 0];
+    let playerPassed = [false, false];
+    let usedSet = new Set();
+    let timeLeft = 60;
+    let timerId = null;
+    let playing = false;
+    let dragging = null;
+
+    const crateEl = document.getElementById('crate');
+    const treeWrap = document.getElementById('tree-wrap');
+    const starZone = document.getElementById('star-zone');
+    const placedLayer = document.getElementById('placed-ornaments');
+    const playerBadge = document.getElementById('player-badge');
+    const scoreVal = document.getElementById('score-val');
+    const usedVal = document.getElementById('used-val');
+    const timerVal = document.getElementById('timer-val');
+
+    const menuOverlay = document.getElementById('menu-overlay');
+    const resultOverlay = document.getElementById('result-overlay');
+    const top20Overlay = document.getElementById('top20-overlay');
+
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      return audioCtx;
+    }
+
+    function playPop(freq = 520) {
+      try {
+        const ctx = ensureAudio();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.4, ctx.currentTime + 0.08);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.12);
+      } catch (e) {}
+    }
+
+    function playShatter() {
+      try {
+        const ctx = ensureAudio();
+        const bufferSize = ctx.sampleRate * 0.16;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.value = 1800;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.22, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start();
+      } catch (e) {}
+    }
+
+    function buildCrate() {
+      crateEl.innerHTML = '';
+      ORNAMENTS.forEach(item => {
+        const slot = document.createElement('div');
+        slot.className = 'slot';
+        slot.dataset.id = item.id;
+
+        const check = document.createElement('div');
+        check.className = 'slot-check';
+        check.textContent = '✓';
+
+        const src = document.createElement('div');
+        src.className = 'ornament-source';
+        src.innerHTML = item.svg;
+        src.title = item.name;
+        src.addEventListener('pointerdown', (e) => startDrag(e, item, null));
+
+        slot.appendChild(check);
+        slot.appendChild(src);
+        crateEl.appendChild(slot);
+      });
+    }
+
+    function markUsed(itemId) {
+      usedSet.add(itemId);
+      usedVal.textContent = usedSet.size;
+      const slot = crateEl.querySelector(`.slot[data-id="${itemId}"]`);
+      if (slot) slot.classList.add('used');
+    }
+
+    function resetUsedUI() {
+      usedSet.clear();
+      usedVal.textContent = '0';
+      crateEl.querySelectorAll('.slot').forEach(s => s.classList.remove('used'));
+    }
+
+    function isInsideTree(relX, relY) {
+      if (relY < 0.02 || relY > 0.79) return false;
+      const dx = Math.abs(relX - 0.5);
+      const maxHalfWidth = 0.06 + (relY - 0.02) * 0.56;
+      return dx <= maxHalfWidth;
+    }
+
+    function isNearStarTop(relX, relY) {
+      const dx = relX - 0.5;
+      const dy = relY - 0.04;
+      return Math.hypot(dx, dy) <= 0.14;
+    }
+
+    function spawnBreakEffect(x, y, item) {
+      playShatter();
+      const fallEl = document.createElement('div');
+      fallEl.className = 'falling-item';
+      fallEl.innerHTML = item.svg;
+      fallEl.style.left = `${x}px`;
+      fallEl.style.top = `${y}px`;
+      document.body.appendChild(fallEl);
+
+      const dropY = Math.min(window.innerHeight - y - 16, 180);
+      const rot = (Math.random() > 0.5 ? 1 : -1) * (90 + Math.random() * 140);
+
+      requestAnimationFrame(() => {
+        fallEl.style.transform = `translate(-50%, ${dropY}px) rotate(${rot}deg) scale(0.85)`;
+        fallEl.style.opacity = '0.9';
+      });
+
+      setTimeout(() => {
+        const impactY = y + dropY;
+        fallEl.remove();
+
+        for (let i = 0; i < 10; i++) {
+          const shard = document.createElement('div');
+          shard.className = 'shard';
+          shard.style.left = `${x}px`;
+          shard.style.top = `${impactY}px`;
+          shard.style.background = item.color;
+          document.body.appendChild(shard);
+
+          const angle = Math.random() * Math.PI * 2;
+          const dist = 24 + Math.random() * 58;
+          const tx = Math.cos(angle) * dist;
+          const ty = Math.sin(angle) * dist * 0.65 - 12;
+
+          requestAnimationFrame(() => {
+            shard.style.transform = `translate(${tx}px, ${ty}px) rotate(${Math.random() * 260}deg) scale(0.3)`;
+            shard.style.opacity = '0';
+          });
+          setTimeout(() => shard.remove(), 520);
+        }
+      }, 500);
+    }
+
+    function createPlacedElement(item, relX, relY) {
+      const placed = document.createElement('div');
+      placed.className = 'placed-item';
+      placed.style.left = `${relX * 100}%`;
+      placed.style.top = `${relY * 100}%`;
+      placed.innerHTML = item.svg;
+      placed.title = item.name;
+      placed.addEventListener('pointerdown', (e) => startDrag(e, item, placed));
+      return placed;
+    }
+
+    function startDrag(e, item, existingEl) {
+      if (!playing && !existingEl) return;
+      e.preventDefault();
+
+      const ghost = document.createElement('div');
+      ghost.className = 'drag-ghost';
+      ghost.innerHTML = item.svg;
+      ghost.style.left = `${e.clientX}px`;
+      ghost.style.top = `${e.clientY}px`;
+      document.body.appendChild(ghost);
+
+      if (existingEl) {
+        existingEl.style.opacity = '0.25';
+      }
+
+      if (item.id === 'star') {
+        starZone.classList.add('active');
+      }
+
+      dragging = { item, ghost, pointerId: e.pointerId, existingEl };
+    }
+
+    function moveDrag(e) {
+      if (!dragging || e.pointerId !== dragging.pointerId) return;
+      dragging.ghost.style.left = `${e.clientX}px`;
+      dragging.ghost.style.top = `${e.clientY}px`;
+    }
+
+    function endDrag(e) {
+      if (!dragging || e.pointerId !== dragging.pointerId) return;
+
+      const { item, ghost, existingEl } = dragging;
+      starZone.classList.remove('active');
+
+      const rect = treeWrap.getBoundingClientRect();
+      const relX = (e.clientX - rect.left) / rect.width;
+      const relY = (e.clientY - rect.top) / rect.height;
+
+      const isStar = item.id === 'star';
+      const validDrop = isStar ? isNearStarTop(relX, relY) : isInsideTree(relX, relY);
+
+      if (existingEl) {
+        if (validDrop) {
+          const targetX = isStar ? 0.5 : relX;
+          const targetY = isStar ? 0.04 : relY;
+          existingEl.style.left = `${targetX * 100}%`;
+          existingEl.style.top = `${targetY * 100}%`;
+          playPop(540);
+        }
+        existingEl.style.opacity = '1';
+      } else if (playing) {
+        if (validDrop) {
+          const targetX = isStar ? 0.5 : relX;
+          const targetY = isStar ? 0.04 : relY;
+          const placed = createPlacedElement(item, targetX, targetY);
+          placedLayer.appendChild(placed);
+
+          markUsed(item.id);
+          playerScores[currentPlayerIndex]++;
+          scoreVal.textContent = playerScores[currentPlayerIndex];
+          playPop(isStar ? 780 : 460 + Math.random() * 200);
+        } else {
+          // Nietrafiona ozdoba (albo gwiazdka nie na czubku) — spada i się rozbija
+          spawnBreakEffect(e.clientX, e.clientY, item);
+        }
+      }
+
+      ghost.remove();
+      dragging = null;
+    }
+
+    window.addEventListener('pointermove', moveDrag);
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+
+    function loadScores() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveScore(name, count, timeSec) {
+      const list = loadScores();
+      list.push({
+        name: name || 'Gracz',
+        count,
+        time: timeSec,
+        date: new Date().toLocaleDateString('pl-PL')
+      });
+      list.sort((a, b) => b.count - a.count || a.time - b.time);
+      const top20 = list.slice(0, 20);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(top20));
+      return top20;
+    }
+
+    function renderTop20(container) {
+      const list = loadScores();
+      if (list.length === 0) {
+        container.innerHTML = '<p style="margin:8px 0;">Brak zapisanych wyników.</p>';
+        return;
+      }
+      let html = `<table class="scores-table">
+        <thead>
+          <tr><th>#</th><th>Gracz</th><th>Ozdoby</th><th>Czas</th></tr>
+        </thead><tbody>`;
+      list.forEach((row, idx) => {
+        html += `<tr>
+          <td>${idx + 1}</td>
+          <td>${escapeHtml(row.name)}</td>
+          <td><strong>${row.count}</strong></td>
+          <td>${row.time} s</td>
+        </tr>`;
+      });
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function startRound() {
+      placedLayer.innerHTML = '';
+      resetUsedUI();
+      timeLeft = roundDuration;
+      playerScores[currentPlayerIndex] = 0;
+      playerPassed[currentPlayerIndex] = false;
+
+      playerBadge.textContent = playerNames[currentPlayerIndex];
+      scoreVal.textContent = '0';
+      timerVal.textContent = `${timeLeft}s`;
+
+      menuOverlay.classList.add('hidden');
+      resultOverlay.classList.add('hidden');
+      playing = true;
+
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        timeLeft--;
+        timerVal.textContent = `${timeLeft}s`;
+        if (timeLeft <= 0) {
+          finishRound();
+        }
+      }, 1000);
+    }
+
+    function finishRound() {
+      playing = false;
+      clearInterval(timerId);
+      starZone.classList.remove('active');
+      if (dragging) {
+        if (dragging.existingEl) dragging.existingEl.style.opacity = '1';
+        dragging.ghost.remove();
+        dragging = null;
+      }
+      playPop(320);
+
+      const name = playerNames[currentPlayerIndex];
+      const count = playerScores[currentPlayerIndex];
+      const missing = ORNAMENTS.filter(o => !usedSet.has(o.id)).map(o => o.name);
+      const passed = missing.length === 0;
+      playerPassed[currentPlayerIndex] = passed;
+
+      if (passed) {
+        saveScore(name, count, roundDuration);
+      }
+
+      const title = document.getElementById('result-title');
+      const summary = document.getElementById('result-summary');
+      const btnNext = document.getElementById('btn-next');
+      const topWrap = document.getElementById('result-top20-wrap');
+      summary.classList.toggle('fail', !passed);
+
+      if (mode === 2 && currentPlayerIndex === 0) {
+        title.textContent = passed ? '1. tura zaliczona!' : '1. tura niezaliczona!';
+        summary.textContent = passed
+          ? `${name} powiesił(a) ${count} ozdób i użył(a) wszystkich rodzajów. Teraz kolej: ${playerNames[1]}!`
+          : `${name} nie użył(a) wszystkich ozdób (brakuje: ${missing.join(', ')}). Teraz kolej: ${playerNames[1]}!`;
+        btnNext.textContent = `Start: ${playerNames[1]}`;
+        topWrap.innerHTML = '';
+      } else {
+        if (mode === 2) {
+          const p1 = playerPassed[0] ? playerScores[0] : -1;
+          const p2 = playerPassed[1] ? playerScores[1] : -1;
+          let winner = 'Remis!';
+          if (p1 === -1 && p2 === -1) winner = 'Nikt nie zaliczył poziomu (brak użycia wszystkich ozdób).';
+          else if (p1 > p2) winner = `Wygrywa ${playerNames[0]}!`;
+          else if (p2 > p1) winner = `Wygrywa ${playerNames[1]}!`;
+
+          title.textContent = 'Koniec gry!';
+          summary.textContent = `${playerNames[0]}: ${playerPassed[0] ? playerScores[0] : 'niezal.'} | ${playerNames[1]}: ${playerPassed[1] ? playerScores[1] : 'niezal.'} — ${winner}`;
+          summary.classList.toggle('fail', p1 === -1 && p2 === -1);
+        } else {
+          title.textContent = passed ? 'Poziom zaliczony!' : 'Poziom niezaliczony!';
+          summary.textContent = passed
+            ? `${name} powiesił(a) ${count} ozdób w ${roundDuration} s (wszystkie rodzaje użyte)!`
+            : `Nie użyto wszystkich ozdób! Brakuje: ${missing.join(', ')}.`;
+        }
+        btnNext.textContent = 'Zagraj ponownie';
+        renderTop20(topWrap);
+      }
+
+      resultOverlay.classList.remove('hidden');
+    }
+
+    document.querySelectorAll('#mode-group .choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#mode-group .choice').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        mode = Number(btn.dataset.mode);
+        document.getElementById('p2-field').style.display = mode === 2 ? 'block' : 'none';
+      });
+    });
+
+    document.querySelectorAll('#time-group .choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#time-group .choice').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        roundDuration = Number(btn.dataset.time);
+      });
+    });
+
+    document.getElementById('btn-start').addEventListener('click', () => {
+      playerNames[0] = document.getElementById('name-p1').value.trim() || 'Gracz 1';
+      playerNames[1] = document.getElementById('name-p2').value.trim() || 'Gracz 2';
+      currentPlayerIndex = 0;
+      startRound();
+    });
+
+    document.getElementById('btn-close-menu').addEventListener('click', () => {
+      menuOverlay.classList.add('hidden');
+    });
+
+    menuOverlay.addEventListener('click', (e) => {
+      if (e.target === menuOverlay) menuOverlay.classList.add('hidden');
+    });
+
+    document.getElementById('btn-next').addEventListener('click', () => {
+      if (mode === 2 && currentPlayerIndex === 0) {
+        currentPlayerIndex = 1;
+      } else {
+        currentPlayerIndex = 0;
+      }
+      startRound();
+    });
+
+    document.getElementById('btn-result-menu').addEventListener('click', () => {
+      resultOverlay.classList.add('hidden');
+      menuOverlay.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-menu').addEventListener('click', () => {
+      playing = false;
+      clearInterval(timerId);
+      menuOverlay.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-top20').addEventListener('click', () => {
+      renderTop20(document.getElementById('standalone-top20'));
+      top20Overlay.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-close-top20').addEventListener('click', () => {
+      top20Overlay.classList.add('hidden');
+    });
+
+    document.getElementById('btn-close-top20-x').addEventListener('click', () => {
+      top20Overlay.classList.add('hidden');
+    });
+
+    top20Overlay.addEventListener('click', (e) => {
+      if (e.target === top20Overlay) top20Overlay.classList.add('hidden');
+    });
+
+    document.getElementById('btn-clear-top20').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      renderTop20(document.getElementById('standalone-top20'));
+    });
+
+    buildCrate();
+  </script>
+</body>
+</html>
