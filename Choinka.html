@@ -6,16 +6,15 @@
   <title>Ubieranie Choinki</title>
   <style>
     :root {
-      --bg-wall: #f3efe6;
-      --wall-shadow: #e4ddcf;
-      --floor: #c8b094;
-      --wood-dark: #7c4d2b;
-      --wood-light: #a66c3e;
-      --accent: #b8292f;
-      --accent-dark: #8e1e23;
-      --tree-green: #1f5c34;
-      --tree-light: #2a7845;
-      --text: #2b241d;
+      --bg-wall-top: #10241b;
+      --bg-wall-mid: #1a3829;
+      --floor-top: #3d271a;
+      --floor-bottom: #26170f;
+      --wood-dark: #5c361c;
+      --accent: #c62828;
+      --accent-dark: #931c1c;
+      --text: #f5efe6;
+      --card-text: #2b241d;
     }
 
     * {
@@ -32,7 +31,7 @@
       height: 100dvh;
       overflow: hidden;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg-wall);
+      background: var(--bg-wall-top);
       color: var(--text);
     }
 
@@ -49,8 +48,8 @@
       align-items: center;
       justify-content: space-between;
       padding: 8px 12px;
-      background: rgba(255, 255, 255, 0.85);
-      border-bottom: 1px solid #d9d0c1;
+      background: rgba(12, 26, 19, 0.92);
+      border-bottom: 1px solid rgba(255, 224, 150, 0.2);
       z-index: 20;
       flex-shrink: 0;
       gap: 8px;
@@ -58,19 +57,19 @@
 
     .home-link {
       text-decoration: none;
-      color: var(--text);
+      color: #f8f0df;
       font-weight: 600;
       font-size: 14px;
       padding: 6px 10px;
       border-radius: 8px;
-      background: #efeae0;
-      border: 1px solid #d5cab8;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 224, 150, 0.25);
       white-space: nowrap;
     }
 
     .stats {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
       font-weight: 700;
       font-size: 15px;
@@ -79,15 +78,16 @@
     .badge {
       padding: 4px 10px;
       border-radius: 999px;
-      background: #efeae0;
-      border: 1px solid #d5cab8;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 224, 150, 0.25);
+      color: #fff6e5;
     }
 
     .badge.timer {
       background: var(--accent);
       color: #fff;
-      border-color: var(--accent-dark);
-      min-width: 60px;
+      border-color: #ef9a9a;
+      min-width: 58px;
       text-align: center;
     }
 
@@ -110,9 +110,9 @@
     }
 
     .btn-small {
-      background: #efeae0;
-      color: var(--text);
-      border: 1px solid #d5cab8;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff6e5;
+      border: 1px solid rgba(255, 224, 150, 0.25);
       padding: 6px 10px;
       font-size: 13px;
     }
@@ -128,14 +128,16 @@
       background: var(--accent-dark);
     }
 
-    /* Główna scena */
+    /* Główna scena — ciemniejsze, świąteczne tło */
     .stage {
       flex: 1;
       display: flex;
       flex-direction: row;
       position: relative;
       overflow: hidden;
-      background: linear-gradient(180deg, var(--bg-wall) 0%, var(--wall-shadow) 78%, var(--floor) 78%, #b39879 100%);
+      background:
+        radial-gradient(circle at 42% 38%, rgba(255, 210, 110, 0.16) 0%, rgba(255, 210, 110, 0) 52%),
+        linear-gradient(180deg, var(--bg-wall-top) 0%, var(--bg-wall-mid) 82%, var(--floor-top) 82%, var(--floor-bottom) 100%);
     }
 
     /* Strefa choinki */
@@ -145,14 +147,14 @@
       align-items: flex-end;
       justify-content: center;
       position: relative;
-      padding-bottom: 14px;
+      padding: 4px 0 6px 0;
       min-width: 0;
     }
 
     .tree-wrap {
       position: relative;
-      height: 92%;
-      max-height: 620px;
+      height: 98%;
+      max-height: 760px;
       aspect-ratio: 3 / 4;
       display: flex;
       align-items: center;
@@ -163,7 +165,7 @@
       width: 100%;
       height: 100%;
       display: block;
-      filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.18));
+      filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.45));
     }
 
     #placed-ornaments {
@@ -175,48 +177,54 @@
     .placed-item {
       position: absolute;
       transform: translate(-50%, -50%);
-      pointer-events: none;
+      pointer-events: auto;
+      cursor: grab;
       display: flex;
       align-items: center;
       justify-content: center;
-      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+      filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.45));
+    }
+
+    .placed-item:active {
+      cursor: grabbing;
     }
 
     /* Skrzynka z ozdobami */
     .box-area {
-      width: 280px;
+      width: 268px;
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      padding: 12px 16px 18px 8px;
+      padding: 12px 14px 16px 6px;
       z-index: 5;
     }
 
     .box-label {
       text-align: center;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 12px;
       margin-bottom: 6px;
-      color: #553922;
+      color: #f4d898;
       text-transform: uppercase;
       letter-spacing: 0.5px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
     }
 
     .crate {
-      background: linear-gradient(180deg, #9c653a 0%, #804f2a 100%);
+      background: linear-gradient(180deg, #8b5630 0%, #683e21 100%);
       border: 4px solid var(--wood-dark);
       border-radius: 12px;
       padding: 10px;
-      box-shadow: inset 0 6px 12px rgba(0, 0, 0, 0.35), 0 8px 16px rgba(0, 0, 0, 0.25);
+      box-shadow: inset 0 6px 12px rgba(0, 0, 0, 0.45), 0 8px 18px rgba(0, 0, 0, 0.4);
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
     }
 
     .slot {
-      background: rgba(255, 245, 230, 0.16);
-      border: 2px dashed rgba(255, 235, 205, 0.35);
+      background: rgba(255, 240, 210, 0.12);
+      border: 2px dashed rgba(255, 224, 150, 0.35);
       border-radius: 10px;
       height: 68px;
       display: flex;
@@ -248,30 +256,32 @@
       pointer-events: none;
       z-index: 9999;
       transform: translate(-50%, -50%) scale(1.15);
-      filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35));
+      filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45));
     }
 
     /* Układ pionowy (telefon / wąskie okno) */
     @media (max-width: 700px) {
       .stage {
         flex-direction: column;
-        background: linear-gradient(180deg, var(--bg-wall) 0%, var(--wall-shadow) 66%, var(--floor) 66%, #b39879 100%);
+        background:
+          radial-gradient(circle at 50% 34%, rgba(255, 210, 110, 0.16) 0%, rgba(255, 210, 110, 0) 56%),
+          linear-gradient(180deg, var(--bg-wall-top) 0%, var(--bg-wall-mid) 72%, var(--floor-top) 72%, var(--floor-bottom) 100%);
       }
 
       .tree-area {
         flex: 1;
-        padding: 4px 0 6px 0;
+        padding: 2px 0 4px 0;
         align-items: flex-end;
       }
 
       .tree-wrap {
-        height: 100%;
+        height: 98%;
         max-height: none;
       }
 
       .box-area {
         width: 100%;
-        padding: 6px 10px 10px 10px;
+        padding: 4px 8px 8px 8px;
       }
 
       .box-label {
@@ -282,16 +292,16 @@
       .crate {
         grid-template-columns: repeat(4, 1fr);
         gap: 6px;
-        padding: 8px;
+        padding: 7px;
       }
 
       .slot {
-        height: 54px;
+        height: 52px;
       }
 
       .ornament-source {
-        width: 46px;
-        height: 46px;
+        width: 44px;
+        height: 44px;
       }
     }
 
@@ -299,7 +309,7 @@
     .overlay {
       position: fixed;
       inset: 0;
-      background: rgba(25, 19, 14, 0.62);
+      background: rgba(8, 16, 12, 0.72);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -313,16 +323,39 @@
     }
 
     .card {
+      position: relative;
       background: #fffaf2;
+      color: var(--card-text);
       border-radius: 16px;
-      padding: 20px;
+      padding: 22px 20px 20px 20px;
       width: 100%;
       max-width: 440px;
       max-height: 90dvh;
       overflow-y: auto;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
       text-align: center;
       touch-action: auto;
+    }
+
+    .card-close {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #efeae0;
+      color: #4a3f35;
+      font-size: 20px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .card-close:hover {
+      background: #e2d8c7;
     }
 
     .card h1 {
@@ -336,6 +369,12 @@
       font-size: 14px;
       color: #5a4e42;
       line-height: 1.4;
+    }
+
+    .card .btn-small {
+      background: #efeae0;
+      color: var(--card-text);
+      border: 1px solid #d5cab8;
     }
 
     .field {
@@ -367,7 +406,7 @@
       border: 2px solid #d5cab8;
       font-size: 13px;
       font-weight: 700;
-      color: var(--text);
+      color: var(--card-text);
     }
 
     .choice.active {
@@ -437,20 +476,15 @@
     <main class="stage">
       <section class="tree-area">
         <div class="tree-wrap" id="tree-wrap">
-          <!-- Minimalistyczna choinka w doniczce -->
           <svg id="tree-svg" viewBox="0 0 300 400" xmlns="http://www.w3.org/2000/svg">
-            <!-- Cień na podłodze -->
-            <ellipse cx="150" cy="382" rx="68" ry="12" fill="rgba(0,0,0,0.18)" />
-            <!-- Doniczka -->
-            <polygon points="112,332 188,332 178,382 122,382" fill="#8d5533" />
-            <rect x="106" y="324" width="88" height="12" rx="3" fill="#a5663f" />
-            <!-- Pień -->
-            <rect x="137" y="294" width="26" height="34" fill="#5e3a20" />
-            <!-- Warstwy choinki -->
-            <polygon id="tier-4" points="150,185 45,305 255,305" fill="#184d2a" />
-            <polygon id="tier-3" points="150,130 62,245 238,245" fill="#1f5c34" />
-            <polygon id="tier-2" points="150,75 82,182 218,182" fill="#256d3e" />
-            <polygon id="tier-1" points="150,24 104,118 196,118" fill="#2c7f48" />
+            <ellipse cx="150" cy="386" rx="74" ry="12" fill="rgba(0,0,0,0.35)" />
+            <polygon points="110,336 190,336 179,386 121,386" fill="#7c4727" />
+            <rect x="104" y="328" width="92" height="12" rx="3" fill="#9a5b34" />
+            <rect x="136" y="294" width="28" height="36" fill="#4f2f19" />
+            <polygon points="150,180 28,312 272,312" fill="#17522c" />
+            <polygon points="150,122 48,248 252,248" fill="#1e6838" />
+            <polygon points="150,64 72,182 228,182" fill="#257a43" />
+            <polygon points="150,12 98,116 202,116" fill="#2d8f4f" />
           </svg>
           <div id="placed-ornaments"></div>
         </div>
@@ -466,8 +500,9 @@
   <!-- Ekran startowy / ustawienia -->
   <div class="overlay" id="menu-overlay">
     <div class="card">
+      <button type="button" class="card-close" id="btn-close-menu" aria-label="Zamknij">×</button>
       <h1>Ubieranie Choinki</h1>
-      <p>Przeciągaj ozdoby ze skrzynki na choinkę i upuszczaj je na gałęziach. Zapas w skrzynce nigdy się nie kończy!</p>
+      <p>Przeciągaj ozdoby ze skrzynki na choinkę i upuszczaj na gałęziach. Powieszone ozdoby możesz też później przesuwać!</p>
 
       <div class="field">
         <label>Tryb gry</label>
@@ -517,6 +552,7 @@
   <!-- Ekran samej tabeli TOP 20 -->
   <div class="overlay hidden" id="top20-overlay">
     <div class="card">
+      <button type="button" class="card-close" id="btn-close-top20-x" aria-label="Zamknij">×</button>
       <h1>TOP 20 wyników</h1>
       <div id="standalone-top20"></div>
       <div style="margin-top:12px; display:flex; gap:8px; justify-content:center;">
@@ -529,7 +565,6 @@
   <script>
     const STORAGE_KEY = 'choinka_top20_scores_v1';
 
-    // 8 rodzajów ozdób (proste SVG)
     const ORNAMENTS = [
       {
         id: 'bauble-red',
@@ -605,10 +640,9 @@
       }
     ];
 
-    // Stan gry
     let mode = 1;
     let roundDuration = 60;
-    let currentPlayerIndex = 0; // 0 lub 1
+    let currentPlayerIndex = 0;
     let playerNames = ['Gracz 1', 'Gracz 2'];
     let playerScores = [0, 0];
     let timeLeft = 60;
@@ -616,7 +650,6 @@
     let playing = false;
     let dragging = null;
 
-    // Elementy DOM
     const crateEl = document.getElementById('crate');
     const treeWrap = document.getElementById('tree-wrap');
     const placedLayer = document.getElementById('placed-ornaments');
@@ -628,7 +661,6 @@
     const resultOverlay = document.getElementById('result-overlay');
     const top20Overlay = document.getElementById('top20-overlay');
 
-    // Prosty dźwięk (Web Audio API)
     let audioCtx = null;
     function playPop(freq = 520) {
       try {
@@ -647,7 +679,6 @@
       } catch (e) {}
     }
 
-    // Budowa skrzynki z ozdobami
     function buildCrate() {
       crateEl.innerHTML = '';
       ORNAMENTS.forEach(item => {
@@ -657,24 +688,32 @@
         src.className = 'ornament-source';
         src.innerHTML = item.svg;
         src.title = item.name;
-        src.addEventListener('pointerdown', (e) => startDrag(e, item));
+        src.addEventListener('pointerdown', (e) => startDrag(e, item, null));
         slot.appendChild(src);
         crateEl.appendChild(slot);
       });
     }
 
-    // Sprawdzenie czy punkt trafia w trójkątną sylwetkę choinki
     function isInsideTree(relX, relY) {
-      // relX, relY w zakresie 0..1 względem .tree-wrap (SVG viewBox 300x400)
-      if (relY < 0.05 || relY > 0.78) return false;
+      if (relY < 0.02 || relY > 0.79) return false;
       const dx = Math.abs(relX - 0.5);
-      // Połowa szerokości choinki rośnie wraz z Y
-      const maxHalfWidth = 0.06 + (relY - 0.05) * 0.52;
+      const maxHalfWidth = 0.06 + (relY - 0.02) * 0.56;
       return dx <= maxHalfWidth;
     }
 
-    function startDrag(e, item) {
-      if (!playing) return;
+    function createPlacedElement(item, relX, relY) {
+      const placed = document.createElement('div');
+      placed.className = 'placed-item';
+      placed.style.left = `${relX * 100}%`;
+      placed.style.top = `${relY * 100}%`;
+      placed.innerHTML = item.svg;
+      placed.title = item.name;
+      placed.addEventListener('pointerdown', (e) => startDrag(e, item, placed));
+      return placed;
+    }
+
+    function startDrag(e, item, existingEl) {
+      if (!playing && !existingEl) return;
       e.preventDefault();
 
       const ghost = document.createElement('div');
@@ -684,7 +723,11 @@
       ghost.style.top = `${e.clientY}px`;
       document.body.appendChild(ghost);
 
-      dragging = { item, ghost, pointerId: e.pointerId };
+      if (existingEl) {
+        existingEl.style.opacity = '0.25';
+      }
+
+      dragging = { item, ghost, pointerId: e.pointerId, existingEl };
     }
 
     function moveDrag(e) {
@@ -700,12 +743,17 @@
       const relX = (e.clientX - rect.left) / rect.width;
       const relY = (e.clientY - rect.top) / rect.height;
 
-      if (playing && isInsideTree(relX, relY)) {
-        const placed = document.createElement('div');
-        placed.className = 'placed-item';
-        placed.style.left = `${relX * 100}%`;
-        placed.style.top = `${relY * 100}%`;
-        placed.innerHTML = dragging.item.svg;
+      if (dragging.existingEl) {
+        // Przesuwanie już powieszonej ozdoby (nie zmienia wyniku)
+        if (isInsideTree(relX, relY)) {
+          dragging.existingEl.style.left = `${relX * 100}%`;
+          dragging.existingEl.style.top = `${relY * 100}%`;
+          playPop(540);
+        }
+        dragging.existingEl.style.opacity = '1';
+      } else if (playing && isInsideTree(relX, relY)) {
+        // Dodawanie nowej ozdoby ze skrzynki
+        const placed = createPlacedElement(dragging.item, relX, relY);
         placedLayer.appendChild(placed);
 
         playerScores[currentPlayerIndex]++;
@@ -721,7 +769,6 @@
     window.addEventListener('pointerup', endDrag);
     window.addEventListener('pointercancel', endDrag);
 
-    // Obsługa wyników TOP 20 w localStorage
     function loadScores() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -773,7 +820,6 @@
       }[s]));
     }
 
-    // Start / przebieg rundy
     function startRound() {
       placedLayer.innerHTML = '';
       timeLeft = roundDuration;
@@ -801,6 +847,7 @@
       playing = false;
       clearInterval(timerId);
       if (dragging) {
+        if (dragging.existingEl) dragging.existingEl.style.opacity = '1';
         dragging.ghost.remove();
         dragging = null;
       }
@@ -839,7 +886,6 @@
       resultOverlay.classList.remove('hidden');
     }
 
-    // Zdarzenia menu
     document.querySelectorAll('#mode-group .choice').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('#mode-group .choice').forEach(b => b.classList.remove('active'));
@@ -862,6 +908,14 @@
       playerNames[1] = document.getElementById('name-p2').value.trim() || 'Gracz 2';
       currentPlayerIndex = 0;
       startRound();
+    });
+
+    document.getElementById('btn-close-menu').addEventListener('click', () => {
+      menuOverlay.classList.add('hidden');
+    });
+
+    menuOverlay.addEventListener('click', (e) => {
+      if (e.target === menuOverlay) menuOverlay.classList.add('hidden');
     });
 
     document.getElementById('btn-next').addEventListener('click', () => {
@@ -891,6 +945,14 @@
 
     document.getElementById('btn-close-top20').addEventListener('click', () => {
       top20Overlay.classList.add('hidden');
+    });
+
+    document.getElementById('btn-close-top20-x').addEventListener('click', () => {
+      top20Overlay.classList.add('hidden');
+    });
+
+    top20Overlay.addEventListener('click', (e) => {
+      if (e.target === top20Overlay) top20Overlay.classList.add('hidden');
     });
 
     document.getElementById('btn-clear-top20').addEventListener('click', () => {
