@@ -16,6 +16,7 @@
             --accent: #10b981;
             --warning: #f59e0b;
             --puzzle: #ec4899;
+            --tree: #22c55e;
         }
 
         * {
@@ -38,7 +39,7 @@
 
         .container {
             width: 100%;
-            max-width: 960px;
+            max-width: 1120px;
         }
 
         header {
@@ -70,6 +71,12 @@
         @media (min-width: 680px) {
             .grid {
                 grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .grid {
+                grid-template-columns: repeat(3, 1fr);
             }
         }
 
@@ -131,6 +138,12 @@
             border: 1px solid rgba(236, 72, 153, 0.35);
         }
 
+        .badge.tree {
+            background: rgba(34, 197, 94, 0.18);
+            color: #86efac;
+            border: 1px solid rgba(34, 197, 94, 0.35);
+        }
+
         .card h2 {
             font-size: 1.35rem;
             font-weight: 700;
@@ -165,6 +178,10 @@
             color: #f9a8d4;
         }
 
+        .card.tree-card .cta {
+            color: #86efac;
+        }
+
         footer {
             margin-top: 2.5rem;
             text-align: center;
@@ -177,7 +194,7 @@
     <div class="container">
         <header>
             <h1>Wybierz Projekt</h1>
-            <p>Katalog opublikowanych stron i aplikacji</p>
+            <p>Katalog opublikowanych stron i gier na GitHub Pages</p>
         </header>
 
         <div class="grid">
@@ -206,7 +223,7 @@
                 <div>
                     <span class="badge duo">💣 Gra dla 2 graczy</span>
                     <h2>Saper Duo</h2>
-                    <p>Klasyczny saper w pojedynku dla dwóch graczy — odkrywaj pola, unikaj min i zdobądź więcej punktów.</p>
+                    <p>Klasyczny saper w pojedynku Hot-Seat dla dwóch graczy — odkrywaj pola, rozbrajaj miny i zdobądź więcej punktów.</p>
                 </div>
                 <span class="cta">Zagraj w duecie →</span>
             </a>
@@ -219,6 +236,16 @@
                     <p>Układaj interaktywne puzzle z wybranych obrazów, dopasowuj poziom trudności i baw się układankami.</p>
                 </div>
                 <span class="cta">Ułóż puzzle →</span>
+            </a>
+
+            <!-- Karta 5: Gra Ubieranie Choinki -->
+            <a href="./Choinka.html" class="card tree-card">
+                <div>
+                    <span class="badge tree">🎄 Gra świąteczna</span>
+                    <h2>Ubieranie Choinki</h2>
+                    <p>Wieszaj i przesuwaj ozdoby ze skrzynki na czas w trybie dla 1 lub 2 graczy oraz bij rekordy w tabeli TOP 20.</p>
+                </div>
+                <span class="cta">Ubierz choinkę →</span>
             </a>
         </div>
 
